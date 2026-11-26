@@ -1,0 +1,125 @@
+---
+layout: layouts/page.njk
+title: "Book a Session"
+description: "Request a photography session with Beautyofgreyy Photography."
+permalink: /booking.html
+eyebrow: "Let's Create Something"
+heading: "Booking"
+---
+<section class="section booking-section">
+  <div class="booking-intro">
+    <p class="section-label">Booking</p>
+
+    <h2>Have questions or want to set up a shoot?</h2>
+
+    <p>
+      Fill out the request form below and tell me a little about what
+      you're looking for.
+    </p>
+
+    <p>
+      Submitting this form is a session request and does not guarantee
+      your requested date until availability is confirmed.
+    </p>
+  </div>
+
+  <!--
+  IMPORTANT:
+  Replace YOUR_FORM_ID with your Formspree form ID
+  once you create the form.
+-->
+
+  <form
+    id="booking-form"
+    class="booking-form"
+    action="https://formspree.io/f/YOUR_FORM_ID"
+    method="POST"
+  >
+    <div class="form-group">
+      <label for="name"> Full Name * </label>
+
+      <input
+        id="name"
+        name="name"
+        type="text"
+        placeholder="Your full name"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="phone"> Phone * </label>
+
+      <input
+        id="phone"
+        name="phone"
+        type="tel"
+        placeholder="Your phone number"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="shoot"> Type of Shoot * </label>
+
+      <select id="shoot" name="shoot-type" required>
+        <option value="">Select a type of shoot</option>
+
+        <option value="Portrait">Portrait</option>
+
+        <option value="Couples">Couples</option>
+
+        <option value="Lifestyle">Lifestyle</option>
+
+        <option value="Graduation">Graduation</option>
+
+        <option value="Creative">Creative</option>
+
+        <option value="Event">Event</option>
+
+        <option value="Commercial">Commercial</option>
+
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="location"> Location </label>
+
+      <input
+        id="location"
+        name="location"
+        type="text"
+        placeholder="Preferred location or area"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="dates"> Possible Booking Dates * </label>
+
+      <input
+        id="dates"
+        name="possible-dates"
+        type="text"
+        placeholder="Example: August 20, August 22, or August 24"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="details"> Other Details or Questions </label>
+
+      <textarea
+        id="details"
+        name="details"
+        placeholder="Tell me about your vision, ideas, questions, or anything else I should know."
+      ></textarea>
+    </div>
+
+    <button id="submit-button" type="submit" class="button submit-button">
+      Send Booking Request
+    </button>
+
+    <p id="form-status" class="form-status" aria-live="polite"></p>
+  </form>
+</section>

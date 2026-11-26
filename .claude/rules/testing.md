@@ -6,7 +6,7 @@ paths:
 
 # Test conventions
 
-- Playwright only (no unit-test runner — there's no pure logic worth one). Projects: `desktop-chromium`, `mobile-webkit`. The config starts `http-server` on port 4173 itself.
+- Playwright only (no unit-test runner — there's no pure logic worth one). Projects: `desktop-chromium`, `mobile-webkit`. The config builds the site (`npm run build`) and serves `_site/` with `http-server` on port 4173 itself, so tests see the deployed artifact. Locally it reuses a server already on 4173 (e.g. `npm run serve`).
 - `tests/pages.js` is the page inventory; specs loop over it. Keep it in sync with the real pages.
 - Never hit Formspree for real: intercept with `page.route(FORMSPREE, ...)`.
 - Prefer role/label locators (`getByRole`, `getByLabel`) — they double as accessibility checks.

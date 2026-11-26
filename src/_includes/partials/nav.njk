@@ -1,0 +1,30 @@
+{#- Main navigation. The link matching the current page gets class="active". -#}
+{%- set navItems = [
+  { label: "Home", url: "index.html" },
+  { label: "About", url: "about.html" },
+  { label: "Pricing", url: "pricing.html" },
+  { label: "Commercial", url: "commercial.html" },
+  { label: "Portfolio", url: "portfolio.html" },
+  { label: "Book Now", url: "booking.html", cta: true }
+] -%}
+<nav class="navbar">
+  <a href="index.html" class="logo"> Beautyofgreyy Photography </a>
+
+  <button
+    class="nav-toggle"
+    type="button"
+    aria-label="Open navigation"
+    aria-expanded="false"
+  >
+    ☰
+  </button>
+
+  <div class="nav-links">
+{%- for item in navItems %}
+{%- set classes = [] %}
+{%- if item.cta %}{% set classes = (classes.push("nav-book"), classes) %}{% endif %}
+{%- if page.filePathStem + ".html" == "/" + item.url %}{% set classes = (classes.push("active"), classes) %}{% endif %}
+    <a href="{{ item.url }}"{% if classes.length %} class="{{ classes | join(' ') }}"{% endif %}>{{ item.label }}</a>
+{%- endfor %}
+  </div>
+</nav>

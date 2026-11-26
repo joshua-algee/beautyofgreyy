@@ -1,4 +1,4 @@
-# Publishes ONLY the site files (see scripts/build.mjs) to GitHub Pages.
+# Publishes ONLY the Eleventy output (_site/, built from src/) to GitHub Pages.
 # Requires: repo Settings → Pages → Source = "GitHub Actions".
 name: Deploy
 
@@ -25,7 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
-      - run: node scripts/build.mjs
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

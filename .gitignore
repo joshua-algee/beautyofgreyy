@@ -9,6 +9,7 @@ node_modules/
 
 # Build output
 _site/
+.cache/
 
 # Local Claude settings
 .claude/settings.local.json

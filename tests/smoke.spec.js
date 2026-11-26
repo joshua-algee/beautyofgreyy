@@ -100,3 +100,16 @@ test.fixme("all stylesheet images contain real photo data", async ({
     expect(body.length, url).toBeGreaterThan(1000);
   }
 });
+
+// Only Eleventy output ships: repo files must never be reachable on the site.
+for (const path of [
+  "/package.json",
+  "/CLAUDE.md",
+  "/README.md",
+  "/eleventy.config.js",
+  "/src/index.njk",
+]) {
+  test(`repo file ${path} is not published`, async ({ request }) => {
+    expect((await request.get(path)).status()).toBe(404);
+  });
+}

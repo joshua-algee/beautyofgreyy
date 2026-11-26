@@ -22,7 +22,8 @@ export default defineConfig({
     { name: "mobile-webkit", use: { ...devices["iPhone 14"] } },
   ],
   webServer: {
-    command: `npx http-server . -p ${PORT} -c-1 --silent`,
+    // Tests run against the built site (what actually deploys), not src/.
+    command: `npm run build -- --quiet && npx http-server _site -p ${PORT} -c-1 --silent`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
   },
