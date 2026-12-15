@@ -5,6 +5,8 @@ description: "Beautyofgreyy Photography by Miranda Grey Yax. Portrait, lifestyle
 permalink: /index.html
 ---
 <header class="hero">
+  {% photo "hero.jpg", "", "hero" %}
+
   {% include "partials/nav.njk" %}
 
   <div class="hero-content">
@@ -26,7 +28,9 @@ permalink: /index.html
 
   <section class="section">
     <div class="about-preview">
-      <div class="about-home-photo"></div>
+      <div class="about-home-photo">
+        {% photo "about/miranda.jpg", "Portrait of Miranda Grey Yax", "about" %}
+      </div>
 
       <div class="about-preview-content">
         <p class="section-label">About Beautyofgreyy</p>
@@ -71,7 +75,8 @@ permalink: /index.html
     </div>
 
     <div class="service-grid">
-      <a href="pricing.html" class="service-card portrait-service">
+      <a href="pricing.html" class="service-card">
+        {% photo "portrait.jpg", "", "card" %}
         <div class="service-card-content">
           <p class="card-label">Portrait Photography</p>
 
@@ -81,7 +86,8 @@ permalink: /index.html
         </div>
       </a>
 
-      <a href="commercial.html" class="service-card commercial-service">
+      <a href="commercial.html" class="service-card">
+        {% photo "commercial.jpg", "", "card" %}
         <div class="service-card-content">
           <p class="card-label">Commercial Photography</p>
 
@@ -103,15 +109,18 @@ permalink: /index.html
     </div>
 
     <div class="mini-gallery">
-      <div class="mini-photo mini-portrait">
+      <div class="mini-photo">
+        {% photo "portfolio/portraits.jpg", "", "tile" %}
         <span>Portraits</span>
       </div>
 
-      <div class="mini-photo mini-graduation">
+      <div class="mini-photo">
+        {% photo "portfolio/graduation.jpg", "", "tile" %}
         <span>Graduation</span>
       </div>
 
-      <div class="mini-photo mini-creative">
+      <div class="mini-photo">
+        {% photo "portfolio/creative.jpg", "", "tile" %}
         <span>Creative</span>
       </div>
     </div>

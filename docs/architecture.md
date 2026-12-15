@@ -37,7 +37,7 @@ src/
   sitemap.xml.njk robots.txt.njk
 ```
 
-`style.css` and `script.js` sit at the `src/` root rather than in `css/`/`js/` folders so their URLs (`/style.css`, `/script.js`) stay unchanged (decided in T1, 2026-11-26). Until T6, `src/images/` is passthrough-copied because photos are still CSS backgrounds.
+`style.css` and `script.js` sit at the `src/` root rather than in `css/`/`js/` folders so their URLs (`/style.css`, `/script.js`) stay unchanged (decided in T1, 2026-11-26). Photos are `<img>` via the `{% photo %}` shortcode (`config/photos.js`, T6 done 2026-12-15); `src/images/` is not published. See [photos.md](photos.md).
 
 `CNAME` stays at the repo root and is passthrough-copied unchanged (never edited). `scripts/build.mjs` is deleted: Eleventy only emits what is in `src/`, so the "allowlist" property is kept by construction (and asserted by a test).
 

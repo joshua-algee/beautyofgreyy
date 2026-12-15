@@ -3,6 +3,8 @@ layout: layouts/base.njk
 ---
 {#- Inner pages: sub-hero (eyebrow + h1) above the page body in <main>. -#}
 <header class="sub-hero">
+  {% photo "hero.jpg", "", "banner" %}
+
   {% include "partials/nav.njk" %}
 
   <div class="sub-hero-content">

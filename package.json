@@ -5,7 +5,7 @@
   "description": "Beautyofgreyy Photography static website",
   "type": "module",
   "scripts": {
-    "build": "eleventy",
+    "build": "node -e \"fs.rmSync('_site',{recursive:true,force:true})\" && eleventy",
     "serve": "eleventy --serve --port=4173",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -30,6 +30,7 @@
   "homepage": "https://github.com/joshua-algee/beautyofgreyy#readme",
   "devDependencies": {
     "@11ty/eleventy": "^3.1.8",
+    "@11ty/eleventy-img": "^7.1.1",
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",

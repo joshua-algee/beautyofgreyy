@@ -9,6 +9,25 @@ Static marketing site for **Beautyofgreyy Photography** (photographer Miranda Gr
 - Keep factual business info and working functionality intact, protect sensitive data (no metadata in published images), and avoid unnecessary complexity.
 - Ask the user only about brand-taste calls that can't be inferred, missing business info, costs, destructive actions, or outward-facing consequences (merges to `main`, deploys, external accounts). Decide everything else yourself and record it in the matching doc.
 
+## Development workflow (TDD)
+
+Behavior changes (features, fixes, templates, scripts, build config) are test-first; the `tdd` skill and `.claude/rules/testing.md` cover how. In order:
+
+1. State acceptance criteria before coding (in the task or the matching `docs/` entry).
+2. Write Playwright tests for the externally observable behavior (rendered output, roles, requests), not implementation details.
+3. **Red:** run them and confirm they fail for the expected reason, not a typo or setup error.
+4. **Green:** write the minimum implementation that passes.
+5. **Refactor** with the tests still green.
+6. Run the full `npm run check`.
+7. For UI changes, run `/verify`.
+
+Rules:
+
+- Never weaken, delete or skip a legitimate test to get green. Only a test that is wrong may change, and say why. Investigate unexpected failures before moving on.
+- Passing tests don't replace visual, accessibility, security or performance verification. Check those separately.
+- Exceptions, stated in the report: docs-only changes, exploratory spikes (discard the spike, then redo it test-first), and pure visual styling with no testable behavior (verify with `/verify` instead).
+- Completion reports show the cycle: the failing test and why it failed, then the passing run, and the refactor if any. If a step was skipped, say so.
+
 ## Commands
 
 - `npm run check`: everything CI runs (lint + tests). Run before saying work is done. For Markdown-only changes, `npm run lint` is enough (Prettier also checks `docs/*.md`).
@@ -24,9 +43,9 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 
 ## Architecture
 
-- `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js`, `images/` and the root `CNAME`.
+- `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js` and the root `CNAME`; registers the `photo` shortcode. `npm run build` empties `_site/` first.
 - Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for the sub-hero pages); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
-- `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are CSS `background-image`s (`images/...`, sources in `src/images/`).
+- `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` from the `{% photo "file.jpg", "alt", "preset" %}` shortcode (`config/photos.js`, masters in `src/images/`, output in `_site/img/`); see `docs/photos.md`.
 - `src/script.js` (`defer`, guarded per feature): the mobile nav toggle, and the booking form (POSTs to Formspree via `fetch`, then redirects to `thank-you.html` or shows an error in `#form-status`).
 - Tests: `tests/*.spec.js`, with the page inventory in `tests/pages.js`.
 - CI/CD: `.github/workflows/ci.yml` runs on PRs and on pushes to `redesign`. `deploy.yml` runs on pushes to `main`: CI, then build, then GitHub Pages. Never edit `CNAME`.
@@ -41,10 +60,13 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - Prettier doesn't format `.njk` and the edit hook doesn't lint it; template mistakes surface in `npm run lint:html` (validates the built output).
 - Eleventy reports `page.url` as `/` for `permalink: /index.html`. Match pages by `page.filePathStem` (`/index`, `/about`) instead.
 - Eleventy docs: the Context7 ID is `/11ty/docs`. Eleventy 4 is being renamed "Build Awesome" and is still alpha, so stay on 3.x (see `docs/architecture.md`).
+- `/verify` (playwright-cli) leaves an untracked `.playwright-cli/` folder that makes `prettier --check .` fail. Delete it afterwards.
+- Stop the dev server by PID (`netstat -ano | grep :4173`, then `taskkill //F //PID <pid>`). Never `taskkill node.exe`, because that hits unrelated processes and is blocked.
+- There's no Python on this machine. Use a small `node` script (kept in the scratchpad) for bulk edits. In `sed` replacements `\d` gets mangled, so use `[0-9]`. ESLint's `no-control-regex` rejects `\x00` in regexes, so use string `includes`.
 
 ## Known issues
 
-- Every `.jpg` is a 0-byte placeholder, so photos render empty. Add real photos at the same paths. (`test.fixme` in `smoke.spec.js`)
+- Every master `.jpg` in `src/images/` is a 0-byte placeholder, so the build substitutes generated `PLACEHOLDER` images. Add real photos at the same paths (`docs/photos.md`). (`test.fixme` in `smoke.spec.js`)
 - `src/booking.njk` form `action` still uses the `YOUR_FORM_ID` Formspree placeholder. (`test.fixme` in `booking.spec.js`)
 - There's no favicon, `robots.txt`, `sitemap.xml`, Open Graph tags, structured data or 404 page yet.
 

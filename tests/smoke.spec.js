@@ -1,5 +1,7 @@
 // @ts-check
 import { test, expect } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
 import { pages } from "./pages.js";
 
 for (const p of pages) {
@@ -66,38 +68,91 @@ for (const p of pages) {
   });
 }
 
-test("stylesheet images exist and are not empty", async ({ request }) => {
+test("stylesheet no longer references photos", async ({ request }) => {
   const css = await (await request.get("/style.css")).text();
-  const urls = [
-    ...new Set([...css.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1])),
-  ];
-  expect(urls.length).toBeGreaterThan(0);
-
-  const missing = [];
-  const empty = [];
-  for (const url of urls) {
-    const res = await request.get(`/${url}`);
-    if (res.status() !== 200) missing.push(url);
-    else if ((await res.body()).length === 0) empty.push(url);
-  }
-  expect(missing, "image paths referenced in style.css that 404").toEqual([]);
-
-  // KNOWN ISSUE: every photo in the repo is a 0-byte placeholder.
-  // Remove this annotation once real photos are added.
-  test.info().annotations.push({
-    type: "known-issue",
-    description: `${empty.length} empty placeholder image(s): ${empty.join(", ")}`,
-  });
+  expect(css).not.toContain("url(");
 });
 
-test.fixme("all stylesheet images contain real photo data", async ({
-  request,
+for (const p of pages) {
+  test(`${p.path}: every <img> has alt, dimensions and loads`, async ({
+    page,
+    request,
+  }) => {
+    await page.goto(p.path);
+    const imgs = await page.locator("img").evaluateAll((els) =>
+      els.map((el) => ({
+        alt: el.getAttribute("alt"),
+        width: el.getAttribute("width"),
+        height: el.getAttribute("height"),
+        src: el.getAttribute("src"),
+        srcset: el.getAttribute("srcset"),
+        loading: el.getAttribute("loading"),
+      })),
+    );
+    for (const img of imgs) {
+      expect(img.alt, `alt on ${img.src}`).not.toBeNull();
+      expect(Number(img.width), `width on ${img.src}`).toBeGreaterThan(0);
+      expect(Number(img.height), `height on ${img.src}`).toBeGreaterThan(0);
+      expect(["lazy", "eager"]).toContain(img.loading);
+      const res = await request.get(img.src ?? "");
+      expect(res.status(), img.src ?? "").toBe(200);
+      expect((await res.body()).length, img.src ?? "").toBeGreaterThan(0);
+    }
+  });
+}
+
+test("home hero image is prioritised and below-the-fold images are lazy", async ({
+  page,
 }) => {
-  // Enable (change test.fixme -> test) once real photos replace the placeholders.
-  const css = await (await request.get("/style.css")).text();
-  for (const [, url] of css.matchAll(/url\("?([^")]+)"?\)/g)) {
-    const body = await (await request.get(`/${url}`)).body();
-    expect(body.length, url).toBeGreaterThan(1000);
+  await page.goto("/");
+  const hero = page.locator("header.hero img.photo");
+  await expect(hero).toHaveAttribute("fetchpriority", "high");
+  await expect(hero).toHaveAttribute("loading", "eager");
+  const lazy = page.locator("main img.photo");
+  expect(await lazy.count()).toBeGreaterThan(0);
+  for (const img of await lazy.all()) {
+    await expect(img).toHaveAttribute("loading", "lazy");
+  }
+});
+
+test("photo masters are not published", async ({ request }) => {
+  for (const p of ["/images/hero.jpg", "/images/about/miranda.jpg"]) {
+    expect((await request.get(p)).status(), p).toBe(404);
+  }
+});
+
+const METADATA_MARKERS = [
+  "Exif",
+  "ns.adobe.com/xap",
+  "Photoshop 3.0",
+  "<x:xmpmeta",
+];
+
+test("processed images carry no EXIF/XMP/IPTC metadata", () => {
+  const dir = path.resolve("_site/img");
+  const files = fs.readdirSync(dir);
+  expect(files.length).toBeGreaterThan(0);
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(dir, f));
+    const head = buf.toString("latin1", 0, Math.min(buf.length, 65536));
+    for (const marker of METADATA_MARKERS) {
+      expect(head, `${f} contains ${marker}`).not.toContain(marker);
+    }
+  }
+});
+
+// KNOWN ISSUE: photo masters in src/images/ are 0-byte placeholders, so the
+// site renders generated PLACEHOLDER images. Flip to test() once real photos land.
+test.fixme("all photo masters are real photos", () => {
+  const dir = path.resolve("src/images");
+  const walk = (d) =>
+    fs
+      .readdirSync(d, { withFileTypes: true })
+      .flatMap((e) =>
+        e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
+      );
+  for (const f of walk(dir)) {
+    expect(fs.statSync(f).size, f).toBeGreaterThan(10_000);
   }
 });
 
