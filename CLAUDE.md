@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Static marketing site for **Beautyofgreyy Photography** (photographer Miranda Grey Yax) at `beautyofgreyy.com`. Eleventy 3 + Nunjucks templates, plain CSS and vanilla JS, no client framework. The current design is a starting point; the redesign happens on the `redesign` branch. Load the `brand` skill before copy, design or pricing work.
+Static marketing site for **Beautyofgreyy Photography** (photographer Miranda Grey Yax) at `beautyofgreyy.com`. Eleventy 3 + Nunjucks templates, plain CSS and vanilla JS, no client framework. Photos are managed in a headless WordPress (`docs/cms.md`). The current design is a starting point; the redesign happens on the `redesign` branch. Load the `brand` skill before copy, design or pricing work.
 
 ## Working principles
 
@@ -36,6 +36,8 @@ Rules:
 - `npm run serve`: Eleventy dev server with live reload at http://localhost:4173.
 - `npm run build`: Eleventy builds `src/` into `_site/`. This is what gets deployed, and only what is in `src/` (plus `CNAME`) ships.
 - `/verify`: checks + screenshots at 3 widths. Use it for any visual change.
+- Local WordPress (Docker Desktop must be running): `npm run wp:setup` (first time, idempotent), `wp:start`, `wp:stop` (keeps data), `wp:status`, `wp:logs`, `wp:cli -- <args>`. Build from it: `WORDPRESS_URL=http://localhost:8080 npm run build`. Credentials: `wordpress/local.env` (gitignored).
+- `npm run test:wp`: real-WordPress integration tests on a separate throwaway stack (port 8089, removed afterwards; `WP_TEST_KEEP=1` keeps it). Not part of `npm run check`; run it after plugin or CMS-client changes.
 - Live asset check: `curl -sI https://beautyofgreyy.com/<path>`. Look at `Content-Length` as well as the status code.
 - Remote state (`gh` is authenticated): `gh run list --limit 10` for workflow runs, and `gh api repos/joshua-algee/beautyofgreyy/pages` for Pages source, domain and HTTPS.
 
@@ -43,12 +45,12 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 
 ## Architecture
 
-- `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js` and the root `CNAME`; registers the `photo` shortcode. `npm run build` empties `_site/` first.
-- Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for inner pages with a typographic header); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
-- `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` from the `{% photo "file.jpg", "alt", "preset" %}` shortcode (`config/photos.js`, masters in `src/images/`, output in `_site/img/`); see `docs/photos.md`.
+- `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js` and the root `CNAME`; registers the `photo` shortcode and, after each build, copies the images that build used from `.cache/img` into `<output>/img` (removing stale ones). `npm run build` empties `_site/` first; `.cache/` survives.
+- Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`, plus `src/portfolio-gallery.njk`, which paginates into `/portfolio-<key>.html` per non-empty gallery (flat, because all links are relative). Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for inner pages with a typographic header); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
+- `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` (boxed, cropped) or `.photo-natural` (gallery pages) from `{% photo item, "preset" %}` (`, ""` = decorative). Items come from `photos` data (`src/_data/photos.js`): WordPress when `WORDPRESS_URL` is set (strict; `SITE_ENV=production` requires it), else labelled placeholders. CMS code: `config/cms.js` (fetch/validate), `config/cms-media.js` (downloads), plugin `wordpress/beautyofgreyy-cms/`. See `docs/cms.md` and `docs/photos.md`.
 - Booking links: never hardcode `booking.html`. Use `{{ booking.attrs | safe }}` for general CTAs and `{{ booking.attrsFor({ type: "Commercial" }) | safe }}` for service-specific ones. Config, Formspree endpoint and live-delivery status: `docs/booking.md` and roadmap T14.
 - `src/script.js` (`defer`, guarded per feature): the mobile nav toggle and the booking form (query-string prefill, Formspree POST, status in `#form-status`; details in `docs/booking.md`).
-- Tests: `tests/*.spec.js`, with the page inventory in `tests/pages.js`.
+- Tests: `tests/*.spec.js`, with the page inventory in `tests/pages.js`. CMS tests use a mocked WordPress (`tests/helpers/mock-wp.js`) and synthetic images (`tests/fixtures/images.js`); real-WordPress tests are in `tests-wp/`.
 - CI/CD: `.github/workflows/ci.yml` runs on PRs and on pushes to `redesign`. `deploy.yml` runs on pushes to `main`: CI, then build, then GitHub Pages. Never edit `CNAME`.
   - Pages source was verified as GitHub Actions (`build_type: workflow`) on 2026-11-26, but `deploy.yml` has never run. Re-check with `gh api` right before the first merge of `redesign` → `main`. A legacy branch deploy would publish every repo file. That first merge, right after Phase 1 (roadmap T2b), is pre-approved; every later merge needs fresh approval.
 
@@ -71,17 +73,22 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - ESLint treats `tests/*.js` as Node code, so `window` and `getComputedStyle` are undefined inside `page.evaluate` callbacks. Use `el.ownerDocument.defaultView.getComputedStyle(el)`.
 - html-validate's `unique-landmark` rule requires every `<nav>` to have an `aria-label`, because the footer nav is a second one. Give any new landmark its own label.
 
+- Docker Desktop's memory use can crash WebKit tests during `npm run check` ("Page crashed", timeouts in a11y specs). `npm run wp:stop` first.
+- The Write/Edit tools cannot create `.env*` files here: the WordPress env template is `wordpress/env.example`, and the script writes `wordpress/local.env`.
+- WordPress quirks met in `tests-wp/`: `wp post list --name=x` is a singular query that hides drafts from WP-CLI (list, then filter); REST routes match case-insensitively (block lists must too); the Media Library delete link is `<a role="button" aria-label="Delete “x” permanently">`, so locate `.row-actions .delete a`; ImageMagick 7 drops an ICC profile re-added after `stripImage()`; the post-type `template` only applies to new posts.
+- The Git Bash `docker run -v` path for PHP lint needs `MSYS_NO_PATHCONV=1` and `$(pwd -W)`.
 - Probing live Formspree: an empty POST returns 400 JSON and sends no email. A POST with `_gotcha` filled returns 200 but skips delivery, so it proves nothing about activation. Only a real submission shows delivery. Send one labelled "TEST", from the real origin (`-H "Origin: https://beautyofgreyy.com"`), and log it in `docs/booking.md`.
 - The generic "Something went wrong…" form error means a network failure or a response with no JSON `errors` array. Formspree validation errors show as "Please check your details: …". Read the Network tab for the real status.
 
 ## Known issues
 
-- Every master `.jpg` in `src/images/` is a 0-byte placeholder, so the build substitutes generated `PLACEHOLDER` images. Add real photos at the same paths (`docs/photos.md`). (`test.fixme` in `smoke.spec.js`)
+- No production WordPress exists yet (roadmap T20, D8), so every build uses labelled placeholders (`test.fixme` in `smoke.spec.js`). `deploy.yml` does not set `SITE_ENV: production` yet (D9).
 - There's no favicon, `robots.txt`, `sitemap.xml`, Open Graph tags, structured data or 404 page yet.
 
 ## Project docs
 
 - `docs/booking.md` covers the booking system: CTA and prefill config, Formspree, how the client receives inquiries, and the manual live-delivery test.
+- `docs/cms.md` covers the headless WordPress: local Docker setup, content model, config, security, image privacy, troubleshooting. `docs/client-guide.md` is the nontechnical guide for Miranda; keep it in sync with the plugin's admin labels.
 - `docs/design.md` is the current creative direction: tokens, type, layout rules and what to avoid. Read it before visual work.
 - `docs/architecture.md` covers technical decisions and their rationale (the Eleventy migration is approved). `docs/roadmap.md` has the phased tasks (`T#`) and the open user decisions (`D#`). `docs/audit.md` is a dated baseline (2026-11-26). Write a new dated audit rather than rewriting it. Product and design decisions go in `docs/brief.md` once T3 creates it.
 - When a decision is made, record it with its rationale in the matching doc. Remove it from the roadmap's open decisions, and delete any instruction it makes obsolete, here or in `.claude/`.

@@ -6,7 +6,7 @@ Status: **approved** (2026-11-26). Implementation follows the phases in [roadmap
 
 Move the site from hand-duplicated HTML to **Eleventy 3.x** (`@11ty/eleventy@^3.1.8`, the current stable line) with **Nunjucks** templates and **`@11ty/eleventy-img` 7.x** for responsive images. Output stays a plain static `_site/` deployed to GitHub Pages by the existing Actions workflow.
 
-Not adopted: Eleventy 4 / "Build Awesome" (alpha as of 2026-11; upgrade later as its own task), WebC, Tailwind, a JS framework, a CMS, a lightbox library, Git LFS.
+Not adopted: Eleventy 4 / "Build Awesome" (alpha as of 2026-11; upgrade later as its own task), WebC, Tailwind, a JS framework, a lightbox library, Git LFS. A CMS was later adopted for photos only (headless WordPress, 2026-12-15; see below).
 
 ### Why Nunjucks
 
@@ -28,26 +28,24 @@ src/
     layouts/page.njk      # extends base; page header (eyebrow + h1)
     partials/nav.njk, footer.njk, seo.njk (meta, canonical, OG, JSON-LD), cta.njk
     macros/ui.njk         # button, priceCard, processStep, field, picture, galleryGrid
-  portfolio/
     portfolio.11tydata.json   # tags: gallery, layout, permalink pattern
     portraits.md ...          # front matter: title, description, order, cover, images[{src, alt}]
   style.css  script.js  fonts/   # passthrough, published at the site root
-  images/                 # pre-sized masters; NOT passthrough-copied once T6 lands — only processed output ships
   index.njk about.njk pricing.njk commercial.njk portfolio.njk booking.njk thank-you.njk 404.njk
   sitemap.xml.njk robots.txt.njk
 ```
 
-`style.css` and `script.js` sit at the `src/` root rather than in `css/`/`js/` folders so their URLs (`/style.css`, `/script.js`) stay unchanged (decided in T1, 2026-11-26). Photos are `<img>` via the `{% photo %}` shortcode (`config/photos.js`, T6 done 2026-12-15); `src/images/` is not published. See [photos.md](photos.md).
+`style.css` and `script.js` sit at the `src/` root rather than in `css/`/`js/` folders so their URLs (`/style.css`, `/script.js`) stay unchanged (decided in T1, 2026-11-26). Photos are `<img>` via the `{% photo %}` shortcode (`config/photos.js`, T6 done 2026-12-15); photos come from WordPress (or local placeholders) through `src/_data/photos.js`. See [photos.md](photos.md) and [cms.md](cms.md).
 
 `CNAME` stays at the repo root and is passthrough-copied unchanged (never edited). `scripts/build.mjs` is deleted: Eleventy only emits what is in `src/`, so the "allowlist" property is kept by construction (and asserted by a test).
 
 ## Key conventions
 
 - **Business facts** live only in `src/_data/` (`site.json`, `pricing.json`). Pages, the home "starting at" price and JSON-LD all read from there. The `brand` skill's "source of truth" line moves from `pricing.html`/`commercial.html` to these files in Phase 1.
-- **Galleries** are a collection (`collections.gallery`, sorted by `order`). Each category page and the portfolio index are generated from it; alt text is written per image in front matter (required, reviewed by a human).
+- **Galleries** come from WordPress (`photos.galleries` from `src/_data/photos.js`), in the order the photographer sets there. `src/portfolio-gallery.njk` paginates them into one page per non-empty gallery, and the portfolio index and home cards link to them. Alt text is required in WordPress and written by the photographer.
 - **Images**: photos become real `<img>` elements (no CSS `background-image` for photos). `eleventyImageTransformPlugin` with `formats: ["avif", "webp", "jpeg"]`, widths around `[480, 800, 1200, 1800]`, `loading="lazy"`/`decoding="async"` by default; the hero/LCP image overrides with `loading="eager" fetchpriority="high"` and a `sizes` attribute. **No sensitive metadata ships** (user requirement, 2026-11-26: camera/phone files can carry GPS, serials and owner names). Every published image format (AVIF/WebP/JPEG, OG image, favicons) is processed output with EXIF/XMP/IPTC stripped (Sharp's default; never enable `withMetadata`/`keepMetadata`), originals and masters are never passthrough-copied, and SVGs are scrubbed of editor metadata. A test asserts this on `_site`.
-- **Masters** committed to the repo are pre-sized (≈2400 px long edge, sRGB, high-quality JPEG) to keep the repo small and builds fast.
-- **URLs**: keep the existing `.html` URLs (decided 2026-11-26). Every current URL is kept byte-for-byte (`permalink: /about.html` etc.), and new pages follow the same scheme (`/portfolio/portraits.html`, `/404.html`). Why: GitHub Pages cannot issue 301s, so clean URLs would need meta-refresh stubs with `rel=canonical` for no measurable gain, and unchanged URLs keep the migration verifiable on its own.
+- **No photos in the repo.** Originals live in WordPress; builds cache them in `.cache/` (gitignored), which keeps the repo small.
+- **URLs**: keep the existing `.html` URLs (decided 2026-11-26). Every current URL is kept byte-for-byte (`permalink: /about.html` etc.), and new pages follow the same scheme (`/portfolio-portraits.html`, `/404.html`). Gallery pages are flat (`/portfolio-<key>.html`, decided 2026-12-15) because every internal link, the stylesheet and the booking config are relative (`booking.html`); a `/portfolio/` subfolder would have meant rewriting them all or adding `<base>`, which breaks `#main` skip links. Why: GitHub Pages cannot issue 301s, so clean URLs would need meta-refresh stubs with `rel=canonical` for no measurable gain, and unchanged URLs keep the migration verifiable on its own.
 - **SEO partial** builds `<title>` (`{{ title }} | Beautyofgreyy Photography`), description, canonical (`site.url + page.url`), Open Graph/Twitter image, and one JSON-LD `ProfessionalService` block from `site.json`. Fields without a real value (address, area served, social profiles) are omitted, never guessed. Pages with `noindex: true` are excluded from the sitemap.
 - **JS** stays one small deferred `script.js` (nav, booking form, booking prefill). No inline scripts, which keeps a strict CSP possible.
 
@@ -67,6 +65,18 @@ Done in T1 (2026-11-26).
 | `ci.yml`                            | unchanged steps; build happens inside `lint:html` and Playwright                                                                         |
 | `deploy.yml`                        | build job runs `npm ci` then `npm run build`                                                                                             |
 | Dependabot                          | ignore `@11ty/eleventy` major bumps until the v4 upgrade is planned                                                                      |
+
+## Headless WordPress for photos (2026-12-15, approved)
+
+The photographer manages all photography in WordPress; Eleventy, the image pipeline, the design and Formspree are unchanged. Full detail: [cms.md](cms.md).
+
+- **Why WordPress, headless:** a familiar free dashboard with native media handling and a drag-to-reorder Gallery block, so no custom editing UI is needed. Headless keeps the public site static, fast and on GitHub Pages; WordPress never serves visitors.
+- **One small plugin, no third-party plugins:** fixed galleries and page photos as post types, a restricted Photo Manager role, upload metadata stripping, deletion protection and hardening. It lives in the repo (`wordpress/beautyofgreyy-cms`).
+- **Public, read-only API, no build credentials:** unauthenticated REST only exposes published entries, so drafts can't leak into a build and no secret has to live in CI.
+- **Strict builds:** with `WORDPRESS_URL` set, any invalid or missing content fails the build; `SITE_ENV=production` requires it. Placeholders exist only for local work.
+- **Content-addressed caching:** originals keyed by sha256, outputs by eleventy-img's content+settings hash in `.cache/`, and only used files copied to `_site/img`.
+- **Local stack:** Docker Compose with pinned official images (WordPress 7.2 / PHP 8.4, MySQL 8.4 LTS, WP-CLI), chosen by the user over WordPress Playground for a production-like setup.
+- Not done yet: production WordPress hosting and automatic rebuild on publish (next milestone, roadmap T20).
 
 ## Deployment
 

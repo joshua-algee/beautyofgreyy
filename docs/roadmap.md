@@ -55,7 +55,7 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 
 - [ ] **T8 Global chrome:** 2026-12-15: Escape closes the menu and returns focus, the nav is labelled, and the footer has links and the tagline. Still open: logo mark, contact/social links (no real values yet). Original spec: nav (accessible toggle: label state, Escape, focus), footer (contact and social from `site.json`, only the real values), logo mark.
 - [ ] **T9 Home:** hero, short intro (no duplicated About copy), two service paths with starting prices, featured work linking to galleries, CTA.
-- [ ] **T10 Portfolio:** `gallery` collection, index page, and category pages (`/portfolio/<category>.html`), with large single-column or masonry-style images and no lightbox library. Add a `<dialog>` viewer only if the user wants one.
+- [ ] **T10 Portfolio:** Mostly done 2026-12-15 with the CMS (T19): six gallery pages `/portfolio-<key>.html` (flat URLs, see architecture.md) built from WordPress, photos in the photographer's order at their natural shape with captions, linked portfolio and home cards, empty galleries omitted. Still open: a `<dialog>` viewer only if the user wants one (D6). Original spec: `gallery` collection, index page, and category pages (`/portfolio/<category>.html`), with large single-column or masonry-style images and no lightbox library. Add a `<dialog>` viewer only if the user wants one.
 - [ ] **T11 Sessions (pricing) + Commercial:** price cards and package tables from `pricing.json`; CTAs link to `booking.html?type=…&package=…`. (Booking-side `type` prefill already exists, see T14; T11 still owes the CTA links and any `package` field.)
       Booking part done 2026-12-15: pricing cards and the commercial CTA link to `booking.html?type=…&package=…` via `booking.attrsFor` (see [booking.md](booking.md)). Still open: price cards and tables generated from `pricing.json`.
 - [ ] **T12 About, Thank-you, 404.**
@@ -65,9 +65,16 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 **Objective:** real work on the site, optimised.
 **Depends on:** T6 and the Phase 0 photos.
 
-- [ ] **T13 Photo intake.** Write `docs/photos.md` (export settings: ≈2400 px long edge, sRGB, JPEG q≈85; naming; how to add an image + alt text to a gallery). Add the first batch and write alt text with the user, who approves it. Flip the `fixme` "real photo data" test.
+- [ ] **T13 Photo intake.** Now happens in WordPress (2026-12-15): the photographer uploads, orders and describes photos herself ([client-guide.md](client-guide.md)); export settings are in [photos.md](photos.md). Still open: the first real batch, alt text reviewed with the photographer, and flipping the `fixme` "the built site shows real photos" test once CI builds from the production WordPress (T20). Original spec: Write `docs/photos.md` (export settings: ≈2400 px long edge, sRGB, JPEG q≈85; naming; how to add an image + alt text to a gallery). Add the first batch and write alt text with the user, who approves it. Flip the `fixme` "real photo data" test.
 
 **Verify:** the site-auditor agent (Lighthouse mobile). Budgets: LCP < 2.5 s, CLS < 0.1, home transfer < 1.5 MB, Performance ≥ 90, A11y/SEO/BP = 100.
+
+## Phase 5b: Photo CMS (P1)
+
+**Objective:** the photographer manages every photo herself, without code, Git or a developer.
+
+- [x] **T19 Headless WordPress CMS.** Done 2026-12-15 ([cms.md](cms.md), [client-guide.md](client-guide.md)). Docker Compose WordPress 7.2 + MySQL 8.4 (localhost only, persistent volumes, `npm run wp:*`); plugin `wordpress/beautyofgreyy-cms` (fixed galleries and page photos, Photo Manager role, metadata stripped from uploads before they are public, in-use photos undeletable, headless hardening); Eleventy reads the public REST API strictly (pagination, timeouts, validation, same-origin downloads with hash checks), content-addressed image cache, gallery pages. Tests: 25 mocked CMS tests in `npm run check`; 28 real-WordPress tests incl. the full client workflow in `npm run test:wp`.
+- [ ] **T20 Production WordPress + automatic rebuilds.** Needs D8. Host WordPress over https, set the `WORDPRESS_URL` repo variable and the deploy build env (`SITE_ENV: production`, needs D9), add a publish webhook (`repository_dispatch`) and an `actions/cache` for `.cache/`. Steps in cms.md → Next milestone.
 
 ## Phase 6: Booking (P1)
 
@@ -100,8 +107,10 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 
 Only brand-taste calls stay here. Claude decides UX and technical questions itself and records each one in the matching doc.
 
-| #   | Decision                            | Recommendation                                                                  | Needed by |
-| --- | ----------------------------------- | ------------------------------------------------------------------------------- | --------- |
-| D3  | Creative direction and type pairing | Confirm or revise the direction implemented 2026-12-15 ([design.md](design.md)) | T5        |
+| #   | Decision                                           | Recommendation                                                                                                          | Needed by |
+| --- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------- |
+| D3  | Creative direction and type pairing                | Confirm or revise the direction implemented 2026-12-15 ([design.md](design.md))                                         | T5        |
+| D8  | Production WordPress hosting (recurring cost)      | A small managed WordPress host or VPS with https and daily backups; the Docker setup is portable                        | T20       |
+| D9  | Enforce `SITE_ENV: production` in `deploy.yml` now | Yes: until D8, deploys then fail instead of shipping placeholders (change prepared in cms.md, blocked pending approval) | T20       |
 
 Resolved 2026-11-26: D1 keep `.html` URLs and D7 deploy after Phase 1 (both in [architecture.md](architecture.md)), D4 optional email (T14), D5 analytics deferred (T17). D2 (nav label "Pricing" → "Sessions") and D6 (gallery lightbox) are delegated to Claude in T3 and T10.
