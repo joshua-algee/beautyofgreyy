@@ -74,6 +74,8 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - Playwright `mobile-webkit` follows Safari's default of Tab skipping links, so keyboard tests can't rely on Tab reaching a link there. Assert tab order in Chromium and use `.focus()` in WebKit (see `tests/keyboard.spec.js`).
 - ESLint treats `tests/*.js` as Node code, so `window` and `getComputedStyle` are undefined inside `page.evaluate` callbacks. Use `el.ownerDocument.defaultView.getComputedStyle(el)`.
 - html-validate's `unique-landmark` rule requires every `<nav>` to have an `aria-label`, because the footer nav is a second one. Give any new landmark its own label.
+- Check that a new regression test really guards the fix: `git stash push <fixed src file>`, run the spec (it must fail), then `git stash pop`. Stash only the source file, never the test.
+- The edit hook runs after each edit, so errors during a multi-edit change can be stale (an import not added yet). Finish the edits, then run `npx eslint <file>` before reacting.
 
 - Docker Desktop's memory use can crash WebKit tests during `npm run check` ("Page crashed", timeouts in a11y specs). `npm run wp:stop` first.
 - The Write/Edit tools cannot create `.env*` files here: the WordPress env template is `wordpress/env.example`, and the script writes `wordpress/local.env`.
