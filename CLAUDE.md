@@ -56,7 +56,8 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 
 ## Gotchas
 
-- Fresh clone: `npm ci && npx playwright install chromium webkit` before `npm test`.
+- Fresh clone, or after any Playwright version bump (Dependabot, pull, rebase): `npm ci && npx playwright install chromium webkit` before `npm test`. Otherwise every test fails with "Executable doesn't exist".
+- `package-lock.json` conflict in a rebase or merge: resolve `package.json` by hand, `git checkout --ours package-lock.json` (during a rebase, "ours" is the upstream side), then `npm install --package-lock-only`. Check it with `npm ls`; don't read the lockfile through `node` to get around the deny rule.
 - Reads of `node_modules/`, `package-lock.json`, `_site/` and `playwright-report/` are denied (token savings), so `find .` from the root fails. Use Glob/Grep, or `find . -path ./node_modules -prune -o ...`.
 - For test failures, read `test-results/**/error-context.md`. The HTML report never auto-opens.
 - Comparing against an older commit: `git archive <sha> | tar -x -C <scratch>/old`, then diff HTML after stripping leading whitespace and blank lines (Eleventy collapses multi-line tags and escapes `'` as `&#39;`). For visuals, serve both builds and byte-compare full-page Playwright PNGs; identical bytes mean no visual change.
@@ -65,6 +66,7 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - Eleventy docs: the Context7 ID is `/11ty/docs`. Eleventy 4 is being renamed "Build Awesome" and is still alpha, so stay on 3.x (see `docs/architecture.md`).
 - `/verify` (playwright-cli) leaves an untracked `.playwright-cli/` folder that makes `prettier --check .` fail. Delete it afterwards.
 - Stop the dev server by PID (`netstat -ano | grep :4173`, then `taskkill //F //PID <pid>`). Never `taskkill node.exe`, because that hits unrelated processes and is blocked.
+- Stop the dev server before `npm ci` or `npm install`. It keeps sharp's `libvips-42.dll` loaded, so Windows fails the install with EPERM and leaves `node_modules` half-installed (`npm ls` then shows empty or invalid packages).
 - There's no Python on this machine. Use a small `node` script (kept in the scratchpad) for bulk edits. In `sed` replacements `\d` gets mangled, so use `[0-9]`. ESLint's `no-control-regex` rejects `\x00` in regexes, so use string `includes`.
 - To inspect or test build output without touching `_site/`, run Eleventy directly into a scratch dir: `BOOKING_URL=... node node_modules/@11ty/eleventy/cmd.cjs --output=<dir> --quiet` (see `tests/booking-config.spec.js`; avoid `npx`/`shell: true`, which triggers a Node deprecation warning). Before/after parity check: `git stash -u`, build to `<dir>/old`, `git stash pop`, build to `<dir>/new`, `diff -r`.
 - `src/_data/` config follows one pattern: pure resolver in `config/*.js` (throws on invalid values, unit-tested), thin `src/_data/<name>.js` that applies an env override over `site.json`. A `.js` and `.json` data file with the same name collide.
