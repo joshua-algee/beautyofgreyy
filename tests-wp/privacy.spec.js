@@ -235,6 +235,8 @@ test.describe("public exposure", () => {
       "/wp/v2/users",
       "/wp/v2/users/1",
       "/wp/v2/comments",
+      "/wp/v2/USERS", // WordPress matches routes case-insensitively
+      "/wp/v2/Media",
     ]) {
       expect((await rest(path)).status, path).toBe(401);
     }
@@ -255,8 +257,12 @@ test.describe("public exposure", () => {
   });
 
   test("the uploads folder cannot be browsed", async () => {
-    const res = await fetch(`${WP}/wp-content/uploads/`);
-    expect(res.status).toBe(403);
+    const up = await upload(CLIENT, "listing.jpg", await makeImage());
+    const folder = up.json.source_url.replace(/[^/]+$/, "");
+    for (const dir of [`${WP}/wp-content/uploads/`, folder]) {
+      const res = await fetch(dir);
+      expect(res.status, dir || "uploads root").toBe(403);
+    }
   });
 
   test("XML-RPC is disabled", async () => {

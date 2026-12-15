@@ -13,7 +13,9 @@ add_filter(
 		if ( null !== $result || is_user_logged_in() ) {
 			return $result;
 		}
-		if ( preg_match( '#^/wp/v2/(users|media|comments|search|block-renderer)(/|$)#', $request->get_route() ) ) {
+		// Case-insensitive: WordPress matches /wp/v2/USERS to the users route too.
+		$route = strtolower( (string) $request->get_route() );
+		if ( preg_match( '#^/+wp/v2/+(users|media|comments|search|block-renderer)(/|$)#i', $route ) ) {
 			return new WP_Error( 'rest_forbidden', 'Sign in to use this endpoint.', array( 'status' => 401 ) );
 		}
 		return $result;
@@ -39,11 +41,32 @@ add_filter( 'wp_sitemaps_enabled', '__return_false' );
 add_filter( 'xmlrpc_enabled', '__return_false' );
 add_filter( 'xmlrpc_methods', '__return_empty_array' );
 
-/** Keeps the uploads folder from being browsed as a directory listing. */
-function bog_protect_uploads_dir(): void {
-	$dir = wp_get_upload_dir()['basedir'] ?? '';
-	if ( $dir && is_dir( $dir ) && ! file_exists( "$dir/index.php" ) ) {
-		file_put_contents( "$dir/index.php", "<?php\nhttp_response_code( 403 );\n" );
+/**
+ * Keeps upload folders from being browsed as directory listings, whatever the
+ * web server's own setting: a 403 index.php in the uploads root and in every
+ * year/month folder as it receives its first upload. (Works on Apache and
+ * nginx; an "Options -Indexes" .htaccess could 500 on hosts that forbid it.)
+ */
+function bog_protect_uploads_dir( string $dir = '' ): void {
+	$base = wp_get_upload_dir()['basedir'] ?? '';
+	$dir  = $dir ?: $base;
+	while ( $base && $dir && is_dir( $dir ) && str_starts_with( wp_normalize_path( $dir ), wp_normalize_path( $base ) ) ) {
+		if ( ! file_exists( "$dir/index.php" ) ) {
+			file_put_contents( "$dir/index.php", "<?php\nhttp_response_code( 403 );\n" );
+		}
+		if ( wp_normalize_path( $dir ) === wp_normalize_path( $base ) ) {
+			break;
+		}
+		$dir = dirname( $dir );
 	}
 }
-add_action( 'admin_init', 'bog_protect_uploads_dir' );
+add_action( 'admin_init', fn() => bog_protect_uploads_dir() );
+add_filter(
+	'wp_handle_upload',
+	function ( $upload ) {
+		if ( ! empty( $upload['file'] ) ) {
+			bog_protect_uploads_dir( dirname( $upload['file'] ) );
+		}
+		return $upload;
+	}
+);
