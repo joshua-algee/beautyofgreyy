@@ -89,6 +89,18 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - No production WordPress exists yet (roadmap T20, D8), so every build uses labelled placeholders (`test.fixme` in `smoke.spec.js`). `deploy.yml` does not set `SITE_ENV: production` yet (D9).
 - There's no favicon, `robots.txt`, `sitemap.xml`, Open Graph tags, structured data or 404 page yet.
 
+## Subagents
+
+Project agents live in `.claude/agents/`. They are read-only reviewers: they investigate, run checks and recommend, and never edit source, commit, push or deploy. Production operations (live WordPress, Formspree submissions, workflow re-runs, Pages or secrets changes) need the user's approval. This is what "use agents proactively" (Working principles) means here: delegate only when the task is non-trivial and the agent's independent, focused context helps. Do not delegate trivial edits, single-file questions or work you can do in a couple of tool calls. Whenever you invoke one, say in one line why. Agent teams stay off.
+
+- `frontend-reviewer` (Sonnet): after non-trivial template, CSS or JS changes, or to judge a redesign for responsive layout, accessibility markup and image markup.
+- `qa-tester` (Sonnet): after behavior changes, for regression runs, diagnosing failing tests, and coverage gaps in booking, galleries, CMS client and image processing. Use it for `npm run test:wp` after plugin or CMS-client changes.
+- `security-reviewer` (Opus): before merges touching the WordPress plugin, CMS client, booking form, dependencies or CI secrets, and before any production WordPress setup.
+- `devops-reviewer` (Sonnet): when editing workflows, Docker or env config, when CI or deploy fails, and before the first `redesign` to `main` merge.
+- `site-auditor`: Lighthouse performance, accessibility and SEO scores at milestones. Use it instead of `frontend-reviewer` when the question is scores, not code.
+
+Do not run several agents on the same question. Pick the one whose scope fits, and relay only its findings.
+
 ## Project docs
 
 - `docs/booking.md` covers the booking system: CTA and prefill config, Formspree, how the client receives inquiries, and the manual live-delivery test.
