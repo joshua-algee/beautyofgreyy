@@ -1,0 +1,348 @@
+// @ts-check
+// CMS retrieval, validation and photo download against a MOCKED WordPress
+// (tests/helpers/mock-wp.js). Real-WordPress coverage lives in tests-wp/.
+import { test, expect } from "@playwright/test";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  buildSiteContent,
+  fetchCmsContent,
+  resolveCmsConfig,
+} from "../config/cms.js";
+import { downloadPhoto } from "../config/cms-media.js";
+import { makeImage } from "./fixtures/images.js";
+import {
+  GALLERY_KEYS,
+  SLOT_KEYS,
+  addPhoto,
+  gallery,
+  slot,
+  startMockWp,
+} from "./helpers/mock-wp.js";
+
+test.skip(({ isMobile }) => isMobile, "Node-level tests run once");
+
+test.describe("resolveCmsConfig", () => {
+  test("no WORDPRESS_URL means local placeholder mode", () => {
+    expect(resolveCmsConfig({})).toEqual({ mode: "local" });
+    expect(resolveCmsConfig({ WORDPRESS_URL: "  " })).toEqual({
+      mode: "local",
+    });
+  });
+
+  test("production refuses to build without WordPress", () => {
+    expect(() => resolveCmsConfig({ SITE_ENV: "production" })).toThrow(
+      /WORDPRESS_URL/,
+    );
+  });
+
+  test("accepts https, and http only for localhost", () => {
+    expect(
+      resolveCmsConfig({ WORDPRESS_URL: "https://cms.example.test/" }),
+    ).toMatchObject({
+      mode: "wordpress",
+      baseUrl: "https://cms.example.test",
+      origin: "https://cms.example.test",
+    });
+    expect(
+      resolveCmsConfig({ WORDPRESS_URL: "http://localhost:8080" }).mode,
+    ).toBe("wordpress");
+    for (const bad of [
+      "http://cms.example.test",
+      "https://user:pw@cms.example.test",
+      "ftp://cms.example.test",
+      "not a url",
+      "https://cms.example.test/?x=1",
+    ]) {
+      expect(() => resolveCmsConfig({ WORDPRESS_URL: bad }), bad).toThrow(
+        /WORDPRESS_URL/,
+      );
+    }
+    expect(() =>
+      resolveCmsConfig({
+        WORDPRESS_URL: "http://localhost:8080",
+        SITE_ENV: "production",
+      }),
+    ).toThrow(/https/);
+  });
+});
+
+/** A complete, valid mock CMS: every slot set, two galleries with photos. */
+async function fullState() {
+  /** @type {any} */
+  const state = { files: new Map(), galleries: [], slots: [] };
+  const mock = await startMockWp(state);
+  const photo = (opts = {}) =>
+    makeImage({ width: 60, height: 40 }).then((b) =>
+      addPhoto(mock, state.files, b, opts),
+    );
+  state.slots = await Promise.all(
+    SLOT_KEYS.map(async (k) => slot(k, await photo())),
+  );
+  state.galleries = await Promise.all(
+    GALLERY_KEYS.map(async (k, i) =>
+      gallery(k, i < 2 ? [await photo(), await photo()] : []),
+    ),
+  );
+  const config = resolveCmsConfig({
+    WORDPRESS_URL: mock.url.replace("127.0.0.1", "localhost"),
+  });
+  // The mock listens on 127.0.0.1; use that origin for photo URLs.
+  config.baseUrl = mock.url;
+  config.origin = mock.url;
+  config.timeoutMs = 2000;
+  return { state, mock, config, photo };
+}
+
+test.describe("fetchCmsContent", () => {
+  test("follows pagination across every page", async () => {
+    const { state, mock, config } = await fullState();
+    state.perPage = 2; // 6 galleries -> 3 pages, 4 slots -> 2 pages
+    const content = await fetchCmsContent(config);
+    expect(content.galleries.map((g) => g.key)).toEqual(GALLERY_KEYS);
+    expect(Object.keys(content.slots).sort()).toEqual([...SLOT_KEYS].sort());
+    const pages = mock.requests.filter((r) => r.includes("bog-galleries"));
+    expect(pages.length).toBe(3);
+    await mock.close();
+  });
+
+  test("keeps WordPress order, alt text and captions", async () => {
+    const { state, mock, config, photo } = await fullState();
+    const a = await photo({ alt: "First", caption: "Cap A" });
+    const b = await photo({ alt: "Second" });
+    state.galleries[0] = gallery("portraits", [b, a]);
+    const content = await fetchCmsContent(config);
+    const g = content.galleries.find((x) => x.key === "portraits");
+    expect(g?.photos.map((p) => p.id)).toEqual([b.id, a.id]);
+    expect(g?.photos.map((p) => [p.alt, p.caption])).toEqual([
+      ["Second", ""],
+      ["First", "Cap A"],
+    ]);
+    await mock.close();
+  });
+
+  test("excludes drafts, private entries and unknown galleries", async () => {
+    const { state, mock, config } = await fullState();
+    state.galleries[1].status = "draft";
+    state.galleries.push({ ...gallery("portraits"), id: 99, slug: "secret" });
+    state.galleries[2].status = "private";
+    const content = await fetchCmsContent(config);
+    const keys = content.galleries.map((g) => g.key);
+    expect(keys).not.toContain("couples");
+    expect(keys).not.toContain("lifestyle");
+    expect(keys).not.toContain("secret");
+    await mock.close();
+  });
+
+  test("API failures stop the build with a clear message", async () => {
+    const cases = [
+      [
+        "server error",
+        (_req, res) => (res.writeHead(500), res.end(), true),
+        /500/,
+      ],
+      [
+        "malformed JSON",
+        (_req, res) => (
+          res.writeHead(200, {
+            "Content-Type": "application/json",
+            "X-WP-TotalPages": "1",
+          }),
+          res.end("{not json"),
+          true
+        ),
+        /JSON/,
+      ],
+      [
+        "not a list",
+        (_req, res) => (
+          res.writeHead(200, {
+            "Content-Type": "application/json",
+            "X-WP-TotalPages": "1",
+          }),
+          res.end('{"code":"oops"}'),
+          true
+        ),
+        /list/,
+      ],
+      [
+        "missing pagination header",
+        (_req, res) => (
+          res.writeHead(200, { "Content-Type": "application/json" }),
+          res.end("[]"),
+          true
+        ),
+        /TotalPages/,
+      ],
+      ["timeout", () => true /* never answers */, /timed out/i],
+    ];
+    for (const [name, handler, message] of cases) {
+      const { state, mock, config } = await fullState();
+      config.timeoutMs = 300;
+      state.handler = (req, res) =>
+        req.url?.includes("/wp-json/") && handler(req, res);
+      await expect(fetchCmsContent(config), name).rejects.toThrow(message);
+      await mock.close();
+    }
+  });
+
+  test("invalid photo references are rejected", async () => {
+    const tamper = [
+      [
+        "photo on another host",
+        (p) => (p.src = "https://evil.example.test/x.jpg"),
+        /origin/,
+      ],
+      ["bad hash", (p) => (p.sha256 = "abc"), /sha256/],
+      ["missing alt text", (p) => (p.alt = "  "), /alt text/],
+      ["unsupported type", (p) => (p.mime = "image/svg+xml"), /type/],
+      ["no size", (p) => (p.width = 0), /width/],
+    ];
+    for (const [name, change, message] of tamper) {
+      const { state, mock, config } = await fullState();
+      change(state.galleries[0].bog_photos[0]);
+      await expect(fetchCmsContent(config), name).rejects.toThrow(message);
+      await mock.close();
+    }
+  });
+});
+
+test.describe("buildSiteContent", () => {
+  const p = (id, w = 60, h = 40) => ({
+    id,
+    width: w,
+    height: h,
+    alt: `a${id}`,
+    caption: "",
+  });
+  const slots = Object.fromEntries(SLOT_KEYS.map((k, i) => [k, p(50 + i)]));
+
+  test("omits empty galleries and falls back to the first photo as cover", () => {
+    const site = buildSiteContent({
+      slots,
+      galleries: [
+        { key: "portraits", photos: [p(1), p(2)], cover: p(3) },
+        { key: "couples", photos: [p(4)], cover: null },
+        { key: "events", photos: [], cover: p(5) },
+      ],
+    });
+    expect(site.galleries.map((g) => g.key)).toEqual(["portraits", "couples"]);
+    expect(site.galleries[0].cover.id).toBe(3);
+    expect(site.galleries[1].cover.id).toBe(4);
+    expect(site.galleries[0]).toMatchObject({
+      name: "Portraits",
+      url: "portfolio-portraits.html",
+    });
+  });
+
+  test("a missing page photo or no galleries at all is an error", () => {
+    expect(() =>
+      buildSiteContent({
+        slots: { ...slots, hero: null },
+        galleries: [{ key: "portraits", photos: [p(1)], cover: null }],
+      }),
+    ).toThrow(/Homepage hero/);
+    expect(() =>
+      buildSiteContent({
+        slots,
+        galleries: [{ key: "portraits", photos: [], cover: null }],
+      }),
+    ).toThrow(/gallery/i);
+  });
+
+  test("the About portrait needs alt text", () => {
+    expect(() =>
+      buildSiteContent({
+        slots: { ...slots, about: { ...p(9), alt: "" } },
+        galleries: [{ key: "portraits", photos: [p(1)], cover: null }],
+      }),
+    ).toThrow(/About portrait.*alt text/);
+  });
+});
+
+test.describe("downloadPhoto", () => {
+  const cacheDir = () => mkdtempSync(join(tmpdir(), "cms-cache-"));
+
+  test("verifies, caches by content hash and never downloads twice", async () => {
+    const { state, mock, config } = await fullState();
+    const photo = state.galleries[0].bog_photos[0];
+    const dir = cacheDir();
+    const file = await downloadPhoto(photo, { ...config, cacheDir: dir });
+    expect(file).toBe(join(dir, `${photo.sha256}.jpg`));
+    expect(readFileSync(file).length).toBeGreaterThan(0);
+    const before = mock.requests.length;
+    expect(await downloadPhoto(photo, { ...config, cacheDir: dir })).toBe(file);
+    expect(mock.requests.length).toBe(before);
+    await mock.close();
+  });
+
+  test("refuses redirects to other hosts but follows same-host ones", async () => {
+    const { state, mock, config } = await fullState();
+    const photo = state.galleries[0].bog_photos[0];
+    const real = new URL(photo.src).pathname;
+    state.handler = (req, res) => {
+      if (req.url === "/evil") {
+        res.writeHead(302, { Location: "https://evil.example.test/x.jpg" });
+        res.end();
+        return true;
+      }
+      if (req.url === "/moved") {
+        res.writeHead(301, { Location: real });
+        res.end();
+        return true;
+      }
+      return false;
+    };
+    await expect(
+      downloadPhoto(
+        { ...photo, src: `${mock.url}/evil` },
+        { ...config, cacheDir: cacheDir() },
+      ),
+    ).rejects.toThrow(/redirect/i);
+    const ok = await downloadPhoto(
+      { ...photo, src: `${mock.url}/moved` },
+      { ...config, cacheDir: cacheDir() },
+    );
+    expect(existsSync(ok)).toBe(true);
+    await mock.close();
+  });
+
+  test("rejects oversized, mislabelled, corrupted and non-image files", async () => {
+    const { state, mock, config, photo } = await fullState();
+    const good = state.galleries[0].bog_photos[0];
+    const text = await addPhoto(mock, state.files, await makeImage(), {
+      name: "t.jpg",
+    });
+    state.files.set(new URL(text.src).pathname, {
+      buf: Buffer.from("hello"),
+      mime: "image/jpeg",
+    });
+    const hello = {
+      ...text,
+      sha256: (await import("node:crypto"))
+        .createHash("sha256")
+        .update("hello")
+        .digest("hex"),
+    };
+    const cases = [
+      ["too large", good, { maxBytes: 10 }, /too large/i],
+      [
+        "wrong content type",
+        { ...good, mime: "image/png" },
+        {},
+        /content type/i,
+      ],
+      ["changed file", { ...good, sha256: "0".repeat(64) }, {}, /sha256/i],
+      ["not an image", hello, {}, /not a valid image/i],
+    ];
+    for (const [name, p, opts, message] of cases) {
+      await expect(
+        downloadPhoto(p, { ...config, cacheDir: cacheDir(), ...opts }),
+        name,
+      ).rejects.toThrow(message);
+    }
+    await photo(); // the mock still works afterwards
+    await mock.close();
+  });
+});
