@@ -1,0 +1,67 @@
+# Local headless WordPress for Beautyofgreyy (docs/cms.md).
+# Run through `npm run wp:*` (scripts/wp.mjs), which supplies the project name
+# and the variables from wordpress/.env. Only WordPress is published, and only
+# on 127.0.0.1; MySQL has no host port.
+
+x-db-env: &db-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_NAME: wordpress
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?Set WP_DB_PASSWORD (npm run wp:setup creates wordpress/.env)}
+
+x-wp-volumes: &wp-volumes
+  - wp-core:/var/www/html
+  - wp-uploads:/var/www/html/wp-content/uploads
+  - ./beautyofgreyy-cms:/var/www/html/wp-content/plugins/beautyofgreyy-cms:ro
+
+services:
+  db:
+    image: mysql:8.4.13
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: ${WP_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${WP_DB_ROOT_PASSWORD:?Set WP_DB_ROOT_PASSWORD}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # Exits 0 whenever the server answers, even without credentials.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  wordpress:
+    image: wordpress:7.2.0-php8.4-apache
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WP_PORT:-8080}:80"
+    environment:
+      <<: *db-env
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_ENVIRONMENT_TYPE', 'local');
+        define('WP_HOME', 'http://localhost:${WP_PORT:-8080}');
+        define('WP_SITEURL', 'http://localhost:${WP_PORT:-8080}');
+        define('DISALLOW_FILE_EDIT', true);
+        define('DISALLOW_FILE_MODS', true);
+    volumes: *wp-volumes
+
+  # One-off WP-CLI runs: `npm run wp:cli -- <args>`.
+  cli:
+    image: wordpress:cli-3.0.1-php8.4
+    profiles: [tools]
+    user: "33:33"
+    depends_on:
+      - wordpress
+    environment:
+      <<: *db-env
+    volumes: *wp-volumes
+
+volumes:
+  db-data: # MySQL data (pages, galleries, users)
+  wp-core: # WordPress core files; safe to recreate on upgrade
+  wp-uploads: # Uploaded photos
