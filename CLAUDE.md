@@ -37,6 +37,7 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - Fresh clone: `npm ci && npx playwright install chromium webkit` before `npm test`.
 - Reads of `node_modules/`, `package-lock.json`, `_site/` and `playwright-report/` are denied (token savings), so `find .` from the root fails. Use Glob/Grep, or `find . -path ./node_modules -prune -o ...`.
 - For test failures, read `test-results/**/error-context.md`. The HTML report never auto-opens.
+- Comparing against an older commit: `git archive <sha> | tar -x -C <scratch>/old`, then diff HTML after stripping leading whitespace and blank lines (Eleventy collapses multi-line tags and escapes `'` as `&#39;`). For visuals, serve both builds and byte-compare full-page Playwright PNGs; identical bytes mean no visual change.
 - Prettier doesn't format `.njk` and the edit hook doesn't lint it; template mistakes surface in `npm run lint:html` (validates the built output).
 - Eleventy reports `page.url` as `/` for `permalink: /index.html`. Match pages by `page.filePathStem` (`/index`, `/about`) instead.
 - Eleventy docs: the Context7 ID is `/11ty/docs`. Eleventy 4 is being renamed "Build Awesome" and is still alpha, so stay on 3.x (see `docs/architecture.md`).
