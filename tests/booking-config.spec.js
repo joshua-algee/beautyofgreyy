@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveBooking } from "../config/booking.js";
+import { resolveFormspree } from "../config/formspree.js";
 import { pages } from "./pages.js";
 
 const EXTERNAL = "https://booking.example.test/miranda?ref=site";
@@ -53,12 +54,15 @@ test.describe("built site", () => {
   test.skip(({ isMobile }) => isMobile, "build-level checks run once");
 
   /** @param {string | undefined} bookingUrl */
-  function build(bookingUrl) {
+  function build(bookingUrl, extraEnv = {}) {
     const out = mkdtempSync(join(tmpdir(), "booking-"));
     execFileSync(
       process.execPath,
       ["node_modules/@11ty/eleventy/cmd.cjs", `--output=${out}`, "--quiet"],
-      { env: { ...process.env, BOOKING_URL: bookingUrl ?? "" }, stdio: "pipe" },
+      {
+        env: { ...process.env, BOOKING_URL: bookingUrl ?? "", ...extraEnv },
+        stdio: "pipe",
+      },
     );
     return out;
   }
@@ -101,5 +105,49 @@ test.describe("built site", () => {
 
   test("an invalid BOOKING_URL fails the build", () => {
     expect(() => build("http://insecure.example.test")).toThrow();
+  });
+});
+
+test.describe("resolveFormspree", () => {
+  const OK = "https://formspree.io/f/xaejjddv";
+  test("accepts a real Formspree form endpoint", () => {
+    expect(resolveFormspree(OK).endpoint).toBe(OK);
+  });
+  test("missing or placeholder config throws so it can never ship", () => {
+    for (const bad of [
+      undefined,
+      "",
+      "  ",
+      "https://formspree.io/f/YOUR_FORM_ID",
+      "http://formspree.io/f/xaejjddv",
+      "https://evil.example.test/f/xaejjddv",
+      "https://formspree.io/f/",
+      "formspree.io/f/xaejjddv",
+    ]) {
+      expect(() => resolveFormspree(bad), String(bad)).toThrow(/formspree/i);
+    }
+  });
+});
+
+test.describe("built site (Formspree)", () => {
+  test.skip(({ isMobile }) => isMobile, "build-level checks run once");
+  const run = (/** @type {Record<string,string>} */ env) => {
+    const out = mkdtempSync(join(tmpdir(), "formspree-"));
+    execFileSync(
+      process.execPath,
+      ["node_modules/@11ty/eleventy/cmd.cjs", `--output=${out}`, "--quiet"],
+      { env: { ...process.env, ...env }, stdio: "pipe" },
+    );
+    return readFileSync(join(out, "booking.html"), "utf8");
+  };
+  test("FORMSPREE_ENDPOINT overrides the default endpoint", () => {
+    expect(
+      run({ FORMSPREE_ENDPOINT: "https://formspree.io/f/abc123" }),
+    ).toContain('action="https://formspree.io/f/abc123"');
+  });
+  test("a placeholder endpoint fails the build", () => {
+    expect(() =>
+      run({ FORMSPREE_ENDPOINT: "https://formspree.io/f/YOUR_FORM_ID" }),
+    ).toThrow();
   });
 });

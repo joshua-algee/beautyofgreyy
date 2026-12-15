@@ -63,13 +63,12 @@ test("required fields block submission when empty", async ({ page }) => {
   expect(called).toBe(false);
 });
 
-test.fixme("form posts to a real Formspree form ID", async ({ page }) => {
-  // KNOWN ISSUE: booking.html still uses the YOUR_FORM_ID placeholder.
-  // Enable (test.fixme -> test) after setting the real ID.
-  await expect(page.locator("#booking-form")).not.toHaveAttribute(
-    "action",
-    /YOUR_FORM_ID/,
-  );
+test("form posts to the configured Formspree form, not a placeholder", async ({
+  page,
+}) => {
+  const action = await page.locator("#booking-form").getAttribute("action");
+  expect(action).toMatch(/^https:\/\/formspree\.io\/f\/[A-Za-z0-9]+$/);
+  expect(action).not.toMatch(/YOUR_FORM_ID/);
 });
 
 test("Book Now is keyboard reachable from any page and opens the booking form", async ({
@@ -85,4 +84,178 @@ test("Book Now is keyboard reachable from any page and opens the booking form", 
   await expect(cta).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/booking\.html$/);
+});
+
+test.describe("booking form behavior", () => {
+  const status = (/** @type {import('@playwright/test').Page} */ page) =>
+    page.locator("#form-status");
+
+  test("submission includes email (reply-to), subject and an empty honeypot", async ({
+    page,
+  }) => {
+    /** @type {string} */
+    let body = "";
+    await page.route(FORMSPREE, (route) => {
+      body = route.request().postData() ?? "";
+      return route.fulfill({ status: 200, json: { ok: true } });
+    });
+    await fillRequiredFields(page);
+    await page.getByLabel("Email").fill("client@example.org");
+    await page.getByLabel("Location").fill("Downtown");
+    await page.getByLabel("Other Details").fill("Hello");
+    await page.getByRole("button", { name: "Send Booking Request" }).click();
+    await expect(page).toHaveURL(/thank-you\.html$/);
+
+    expect(body).toMatch(/name="email"\r\n\r\nclient@example\.org/);
+    expect(body).toMatch(/name="_subject"\r\n\r\n[^\r]*Booking/i);
+    expect(body).toMatch(/name="_gotcha"\r\n\r\n\r\n/);
+    for (const v of [
+      "Test Client",
+      "555-555-0100",
+      "Portrait",
+      "Downtown",
+      "August 20",
+      "Hello",
+    ]) {
+      expect(body).toContain(v);
+    }
+  });
+
+  test("email is optional but must be valid when given", async ({ page }) => {
+    let calls = 0;
+    await page.route(FORMSPREE, (route) => {
+      calls++;
+      return route.fulfill({ status: 200, json: { ok: true } });
+    });
+    await fillRequiredFields(page);
+    const email = page.getByLabel("Email");
+    await expect(email).not.toHaveAttribute("required", "");
+    await expect(email).toHaveAttribute("type", "email");
+    await email.fill("not-an-email");
+    await page.getByRole("button", { name: "Send Booking Request" }).click();
+    await expect(page).toHaveURL(/booking\.html$/);
+    expect(calls).toBe(0);
+    expect(
+      await email.evaluate(
+        (el) => /** @type {HTMLInputElement} */ (el).validity.typeMismatch,
+      ),
+    ).toBe(true);
+  });
+
+  test("spam honeypot exists and is hidden from people and assistive tech", async ({
+    page,
+  }) => {
+    const trap = page.locator('input[name="_gotcha"]');
+    await expect(trap).toHaveCount(1);
+    await expect(trap).toHaveAttribute("tabindex", "-1");
+    await expect(trap).toHaveAttribute("autocomplete", "off");
+    await expect(trap).not.toBeVisible();
+    await expect(trap).not.toHaveAttribute("required", "");
+  });
+
+  test("states the request is not a confirmed appointment", async ({
+    page,
+  }) => {
+    await expect(page.locator(".booking-section")).toContainText(
+      /not a confirmed appointment/i,
+    );
+  });
+
+  test("shows a busy state and sends only one request when submitted twice", async ({
+    page,
+  }) => {
+    let calls = 0;
+    /** @type {() => void} */
+    let release = () => {};
+    const gate = new Promise((r) => (release = () => r(undefined)));
+    await page.route(FORMSPREE, async (route) => {
+      calls++;
+      await gate;
+      return route.fulfill({ status: 200, json: { ok: true } });
+    });
+    await fillRequiredFields(page);
+    const button = page.locator("#submit-button");
+    await button.click();
+    await expect(button).toBeDisabled();
+    await expect(page.locator("#booking-form")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    await expect(status(page)).toHaveText(/Sending/);
+    // A second submit (e.g. pressing Enter in a field) must be ignored.
+    await page.getByLabel("Full Name").press("Enter");
+    release();
+    await expect(page).toHaveURL(/thank-you\.html$/);
+    expect(calls).toBe(1);
+  });
+
+  for (const [label, fulfil] of /** @type {const} */ ([
+    [
+      "network failure",
+      (/** @type {import('@playwright/test').Route} */ r) => r.abort("failed"),
+    ],
+    [
+      "server error",
+      (/** @type {import('@playwright/test').Route} */ r) =>
+        r.fulfill({ status: 500, json: {} }),
+    ],
+  ])) {
+    test(`${label} keeps what was typed and never reports success`, async ({
+      page,
+    }) => {
+      await page.route(FORMSPREE, fulfil);
+      await fillRequiredFields(page);
+      await page.getByLabel("Other Details").fill("Keep me");
+      await page.locator("#submit-button").click();
+      await expect(status(page)).toHaveText(/Something went wrong/);
+      await expect(status(page)).toHaveAttribute("role", "alert");
+      await expect(page.locator("#booking-form")).not.toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+      await expect(page.getByLabel("Full Name")).toHaveValue("Test Client");
+      await expect(page.getByLabel("Other Details")).toHaveValue("Keep me");
+      await expect(page.locator("#submit-button")).toBeEnabled();
+      await expect(page).toHaveURL(/booking\.html$/);
+    });
+  }
+
+  test("Formspree validation errors are shown to the visitor", async ({
+    page,
+  }) => {
+    await page.route(FORMSPREE, (route) =>
+      route.fulfill({
+        status: 422,
+        json: { errors: [{ field: "email", message: "should be an email" }] },
+      }),
+    );
+    await fillRequiredFields(page);
+    await page.locator("#submit-button").click();
+    await expect(status(page)).toContainText("should be an email");
+    await expect(page.getByLabel("Full Name")).toHaveValue("Test Client");
+  });
+
+  test("the whole form works by keyboard", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard flow is a desktop interaction");
+    await page.route(FORMSPREE, (route) =>
+      route.fulfill({ status: 200, json: { ok: true } }),
+    );
+    await page.getByLabel("Full Name").focus();
+    await page.keyboard.type("Key Board");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("555-0100");
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Email")).toBeFocused(); // honeypot is skipped
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Portrait"); // select by typing
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Location")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("Soon");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#submit-button")).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/thank-you\.html$/);
+  });
 });

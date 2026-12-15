@@ -35,50 +35,70 @@ const bookingForm = document.querySelector("#booking-form");
 const submitButton = document.querySelector("#submit-button");
 const formStatus = document.querySelector("#form-status");
 
+const GENERIC_ERROR =
+  "Something went wrong while sending your request. Please try again.";
+
+/** @param {string} message @param {boolean} isError */
+function setStatus(message, isError) {
+  formStatus.textContent = message;
+  formStatus.classList.toggle("error", isError);
+  // Errors interrupt screen readers; progress updates stay polite.
+  formStatus.setAttribute("role", isError ? "alert" : "status");
+}
+
+/** Turns a Formspree error response into a short visitor-facing message. */
+async function errorMessage(response) {
+  try {
+    const { errors } = await response.json();
+    const messages = (errors || []).map((e) => e.message).filter(Boolean);
+    if (messages.length) {
+      return `Please check your details: ${messages.join(", ")}.`;
+    }
+  } catch {
+    /* Not JSON: fall through to the generic message. */
+  }
+  return GENERIC_ERROR;
+}
+
 if (bookingForm) {
+  let sending = false;
+
   bookingForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    /* Disable the button so the form cannot be
-       accidentally submitted multiple times */
+    /* A second submit (double click, Enter key) while a request is
+       in flight is ignored. */
+    if (sending) return;
+    sending = true;
 
     submitButton.disabled = true;
     submitButton.textContent = "Sending...";
-
-    formStatus.textContent = "";
-    formStatus.classList.remove("error");
-
-    const formData = new FormData(bookingForm);
+    bookingForm.setAttribute("aria-busy", "true");
+    setStatus("Sending your request…", false);
 
     try {
       const response = await fetch(bookingForm.action, {
         method: "POST",
-
-        body: formData,
-
-        headers: {
-          Accept: "application/json",
-        },
+        body: new FormData(bookingForm),
+        headers: { Accept: "application/json" },
       });
 
       if (response.ok) {
-        /* Only redirect after Formspree confirms
-           that the submission was successful */
-
+        /* Only clear and redirect once Formspree confirms success;
+           on any failure the visitor's answers stay in the form. */
+        bookingForm.reset();
         window.location.href = "thank-you.html";
-      } else {
-        throw new Error("Form submission failed");
+        return;
       }
+      setStatus(await errorMessage(response), true);
     } catch (error) {
-      formStatus.textContent =
-        "Something went wrong while sending your request. Please try again.";
-
-      formStatus.classList.add("error");
-
-      submitButton.disabled = false;
-      submitButton.textContent = "Send Booking Request";
-
+      setStatus(GENERIC_ERROR, true);
       console.error(error);
     }
+
+    sending = false;
+    bookingForm.removeAttribute("aria-busy");
+    submitButton.disabled = false;
+    submitButton.textContent = "Send Booking Request";
   });
 }

@@ -23,16 +23,10 @@ heading: "Booking"
     </p>
   </div>
 
-  <!--
-  IMPORTANT:
-  Replace YOUR_FORM_ID with your Formspree form ID
-  once you create the form.
--->
-
   <form
     id="booking-form"
     class="booking-form"
-    action="https://formspree.io/f/YOUR_FORM_ID"
+    action="{{ formspree.endpoint }}"
     method="POST"
   >
     <div class="form-group">
@@ -56,6 +50,18 @@ heading: "Booking"
         type="tel"
         placeholder="Your phone number"
         required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="email"> Email </label>
+
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        placeholder="Optional, if you'd like a reply by email"
       />
     </div>
 
@@ -116,10 +122,22 @@ heading: "Booking"
       ></textarea>
     </div>
 
+    <input type="hidden" name="_subject" value="New booking request from beautyofgreyy.com" />
+
+    <div class="form-trap" aria-hidden="true">
+      <label for="gotcha"> Leave this field empty </label>
+      <input id="gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+
     <button id="submit-button" type="submit" class="button submit-button">
       Send Booking Request
     </button>
 
-    <p id="form-status" class="form-status" aria-live="polite"></p>
+    <p class="form-note">
+      This sends a booking inquiry, not a confirmed appointment. I'll reply to
+      confirm availability.
+    </p>
+
+    <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
   </form>
 </section>

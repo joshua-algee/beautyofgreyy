@@ -1,3 +1,4 @@
 {
-  "bookingUrl": ""
+  "bookingUrl": "",
+  "formspreeEndpoint": "https://formspree.io/f/xaejjddv"
 }

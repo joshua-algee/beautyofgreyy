@@ -1283,3 +1283,15 @@ footer p {
 
   transform: none;
 }
+
+/* Spam honeypot: off-screen and display:none so people never see or reach it. */
+.form-trap {
+  display: none;
+}
+
+.form-note {
+  margin: 0;
+
+  font-size: 0.9rem;
+  opacity: 0.8;
+}

@@ -46,7 +46,7 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js` and the root `CNAME`; registers the `photo` shortcode. `npm run build` empties `_site/` first.
 - Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for the sub-hero pages); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
 - `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` from the `{% photo "file.jpg", "alt", "preset" %}` shortcode (`config/photos.js`, masters in `src/images/`, output in `_site/img/`); see `docs/photos.md`.
-- Booking links: never hardcode `booking.html`. Use `{{ booking.attrs | safe }}` (`src/_data/booking.js`, rules in `config/booking.js`; set `bookingUrl` in `src/_data/site.json`). See roadmap T14a.
+- Booking links: never hardcode `booking.html`. Use `{{ booking.attrs | safe }}` (`src/_data/booking.js`, rules in `config/booking.js`; set `bookingUrl` in `src/_data/site.json`). See roadmap T14a. The Formspree endpoint is `formspreeEndpoint` in the same file (`FORMSPREE_ENDPOINT` env overrides; placeholders fail the build). Live delivery to the client inbox is unverified until the user confirms a real test submission (T14).
 - `src/script.js` (`defer`, guarded per feature): the mobile nav toggle, and the booking form (POSTs to Formspree via `fetch`, then redirects to `thank-you.html` or shows an error in `#form-status`).
 - Tests: `tests/*.spec.js`, with the page inventory in `tests/pages.js`.
 - CI/CD: `.github/workflows/ci.yml` runs on PRs and on pushes to `redesign`. `deploy.yml` runs on pushes to `main`: CI, then build, then GitHub Pages. Never edit `CNAME`.
@@ -68,7 +68,6 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 ## Known issues
 
 - Every master `.jpg` in `src/images/` is a 0-byte placeholder, so the build substitutes generated `PLACEHOLDER` images. Add real photos at the same paths (`docs/photos.md`). (`test.fixme` in `smoke.spec.js`)
-- `src/booking.njk` form `action` still uses the `YOUR_FORM_ID` Formspree placeholder. (`test.fixme` in `booking.spec.js`)
 - There's no favicon, `robots.txt`, `sitemap.xml`, Open Graph tags, structured data or 404 page yet.
 
 ## Project docs
