@@ -16,6 +16,9 @@ const BOG_CMS_VERSION = '1.0.0';
 require_once __DIR__ . '/includes/role.php';
 require_once __DIR__ . '/includes/content.php';
 require_once __DIR__ . '/includes/admin.php';
+require_once __DIR__ . '/includes/privacy.php';
+require_once __DIR__ . '/includes/deletion.php';
+require_once __DIR__ . '/includes/hardening.php';
 
 register_activation_hook( __FILE__, 'bog_install' );
 

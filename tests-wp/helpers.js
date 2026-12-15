@@ -110,16 +110,22 @@ export function galleryMarkup(items) {
   );
 }
 
-/** Gallery or slot post ID by slug (any status). */
+/**
+ * Gallery or slot post ID by slug (any status). Lists then filters, because
+ * `wp post list --name=` is a singular query that hides drafts from WP-CLI.
+ */
 export function postId(type, slug) {
-  return Number(
+  const rows = JSON.parse(
     wp([
       "post",
       "list",
       `--post_type=${type}`,
-      `--name=${slug}`,
       "--post_status=any",
-      "--field=ID",
+      "--fields=ID,post_name",
+      "--format=json",
     ]),
   );
+  const row = rows.find((r) => r.post_name === slug);
+  if (!row) throw new Error(`No ${type} "${slug}"`);
+  return Number(row.ID);
 }
