@@ -60,7 +60,25 @@ async function errorMessage(response) {
   return GENERIC_ERROR;
 }
 
+/* Preselect the session type from the query string (e.g. ?type=Graduation).
+   Only a value matching one of the select's own options is applied;
+   anything else is ignored. The visitor can still change it. */
+function prefillFromQuery() {
+  const select = bookingForm.querySelector("select[data-prefill-param]");
+  if (!select) return;
+  const wanted = new URLSearchParams(window.location.search)
+    .get(select.dataset.prefillParam)
+    ?.trim()
+    .toLowerCase();
+  if (!wanted) return;
+  const match = [...select.options].find(
+    (option) => option.value && option.value.toLowerCase() === wanted,
+  );
+  if (match) select.value = match.value;
+}
+
 if (bookingForm) {
+  prefillFromQuery();
   let sending = false;
 
   bookingForm.addEventListener("submit", async (event) => {

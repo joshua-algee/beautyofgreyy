@@ -47,7 +47,7 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for the sub-hero pages); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
 - `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` from the `{% photo "file.jpg", "alt", "preset" %}` shortcode (`config/photos.js`, masters in `src/images/`, output in `_site/img/`); see `docs/photos.md`.
 - Booking links: never hardcode `booking.html`. Use `{{ booking.attrs | safe }}` (`src/_data/booking.js`, rules in `config/booking.js`; set `bookingUrl` in `src/_data/site.json`). See roadmap T14a. The Formspree endpoint is `formspreeEndpoint` in the same file (`FORMSPREE_ENDPOINT` env overrides; placeholders fail the build). Live delivery to the client inbox is unverified until the user confirms a real test submission (T14).
-- `src/script.js` (`defer`, guarded per feature): the mobile nav toggle, and the booking form (POSTs to Formspree via `fetch`, then redirects to `thank-you.html` or shows an error in `#form-status`).
+- `src/script.js` (`defer`, guarded per feature): the mobile nav toggle, and the booking form (preselects the shoot type from `?type=`, with accepted values in `config/booking-form.js`; POSTs to Formspree via `fetch`, then redirects to `thank-you.html` or shows an error in `#form-status`).
 - Tests: `tests/*.spec.js`, with the page inventory in `tests/pages.js`.
 - CI/CD: `.github/workflows/ci.yml` runs on PRs and on pushes to `redesign`. `deploy.yml` runs on pushes to `main`: CI, then build, then GitHub Pages. Never edit `CNAME`.
   - Pages source was verified as GitHub Actions (`build_type: workflow`) on 2026-11-26, but `deploy.yml` has never run. Re-check with `gh api` right before the first merge of `redesign` → `main`. A legacy branch deploy would publish every repo file. That first merge, right after Phase 1 (roadmap T2b), is pre-approved; every later merge needs fresh approval.
@@ -64,6 +64,9 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - `/verify` (playwright-cli) leaves an untracked `.playwright-cli/` folder that makes `prettier --check .` fail. Delete it afterwards.
 - Stop the dev server by PID (`netstat -ano | grep :4173`, then `taskkill //F //PID <pid>`). Never `taskkill node.exe`, because that hits unrelated processes and is blocked.
 - There's no Python on this machine. Use a small `node` script (kept in the scratchpad) for bulk edits. In `sed` replacements `\d` gets mangled, so use `[0-9]`. ESLint's `no-control-regex` rejects `\x00` in regexes, so use string `includes`.
+- To inspect or test build output without touching `_site/`, run Eleventy directly into a scratch dir: `BOOKING_URL=... node node_modules/@11ty/eleventy/cmd.cjs --output=<dir> --quiet` (see `tests/booking-config.spec.js`; avoid `npx`/`shell: true`, which triggers a Node deprecation warning). Before/after parity check: `git stash -u`, build to `<dir>/old`, `git stash pop`, build to `<dir>/new`, `diff -r`.
+- `src/_data/` config follows one pattern: pure resolver in `config/*.js` (throws on invalid values, unit-tested), thin `src/_data/<name>.js` that applies an env override over `site.json`. A `.js` and `.json` data file with the same name collide.
+- For manual screenshots, Playwright's server exits after tests: start `npx http-server _site -p 4173 -c-1 --silent` yourself, then stop it by PID (see above).
 
 ## Known issues
 

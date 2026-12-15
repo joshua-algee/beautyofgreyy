@@ -259,3 +259,82 @@ test.describe("booking form behavior", () => {
     await expect(page).toHaveURL(/thank-you\.html$/);
   });
 });
+
+test.describe("query-string prefill", () => {
+  test("?type= selects the matching shoot type, case-insensitively", async ({
+    page,
+  }) => {
+    await page.goto("/booking.html?type=graduation");
+    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Graduation");
+  });
+
+  test("the visitor can change a prefilled selection", async ({ page }) => {
+    await page.goto("/booking.html?type=Couples");
+    await page.getByLabel("Type of Shoot").selectOption("Event");
+    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Event");
+  });
+
+  for (const query of [
+    "type=bogus",
+    "type=",
+    "type=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+    "type=Portrait%00",
+    "shoot-type=Portrait",
+    "unknown=Portrait",
+  ]) {
+    test(`ignores unsupported input: ?${query}`, async ({ page }) => {
+      await page.goto(`/booking.html?${query}`);
+      await expect(page.getByLabel("Type of Shoot")).toHaveValue("");
+    });
+  }
+
+  test("never prefills personal fields from the query string", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/booking.html?type=Portrait&name=Jane&phone=5551234&email=a@b.co",
+    );
+    await expect(page.getByLabel("Full Name")).toHaveValue("");
+    await expect(page.getByLabel("Phone")).toHaveValue("");
+    await expect(page.getByLabel("Email")).toHaveValue("");
+  });
+});
+
+test("explains how required fields are marked", async ({ page }) => {
+  await expect(page.getByText("* indicates a required field")).toBeVisible();
+  for (const label of [
+    "Full Name",
+    "Phone",
+    "Type of Shoot",
+    "Possible Booking Dates",
+  ]) {
+    await expect(page.getByLabel(label)).toHaveAttribute("required", "");
+  }
+  await expect(page.getByLabel("Email")).not.toHaveAttribute("required", "");
+  await expect(page.getByLabel("Location")).not.toHaveAttribute("required", "");
+  // Asterisks are decorative; the required attribute carries the semantics.
+  await expect(
+    page.locator("#booking-form label .required-mark[aria-hidden='true']"),
+  ).toHaveCount(4);
+});
+
+test("privacy note names Formspree and links its privacy policy", async ({
+  page,
+}) => {
+  const note = page.locator("#booking-form .privacy-note");
+  await expect(note).toBeVisible();
+  await expect(note).toContainText("Formspree");
+  await expect(note).toContainText("respond to your photography inquiry");
+  const link = note.getByRole("link", { name: /Formspree.*privacy policy/i });
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://formspree.io/legal/privacy-policy/",
+  );
+  await expect(link).toHaveAttribute("rel", /noopener/);
+  // Sits with the submit button: same form, immediately after it.
+  await expect(
+    page.locator(
+      "#submit-button + .privacy-note, #submit-button ~ .privacy-note",
+    ),
+  ).toHaveCount(1);
+});
