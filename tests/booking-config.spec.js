@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { resolveBooking } from "../config/booking.js";
+import { resolveBooking, bookingAttrs } from "../config/booking.js";
 import { resolveFormspree } from "../config/formspree.js";
 import { pages } from "./pages.js";
 
@@ -81,7 +81,10 @@ test.describe("built site", () => {
   }
 
   test("every booking CTA on every page follows the configured URL", () => {
-    const local = bookingAnchors(build(undefined), /href="booking\.html"/);
+    const local = bookingAnchors(
+      build(undefined),
+      /href="booking\.html(\?[^"]*)?"/,
+    );
     const external = build(EXTERNAL);
     const ext = bookingAnchors(external, /booking\.example\.test/);
 
@@ -99,7 +102,9 @@ test.describe("built site", () => {
     }
     // Nothing still points at the on-site form.
     expect(
-      Object.values(bookingAnchors(external, /href="booking\.html"/)).flat(),
+      Object.values(
+        bookingAnchors(external, /href="booking\.html(\?[^"]*)?"/),
+      ).flat(),
     ).toEqual([]);
   });
 
@@ -149,5 +154,28 @@ test.describe("built site (Formspree)", () => {
     expect(() =>
       run({ FORMSPREE_ENDPOINT: "https://formspree.io/f/YOUR_FORM_ID" }),
     ).toThrow();
+  });
+});
+
+test.describe("bookingAttrs (contextual CTAs)", () => {
+  const allowed = {
+    type: ["Portrait", "Commercial"],
+    package: ["Full Session"],
+  };
+  test("on-site: appends validated params; external: URL untouched", () => {
+    expect(
+      bookingAttrs(resolveBooking(""), { type: "Commercial" }, allowed),
+    ).toBe('href="booking.html?type=Commercial"');
+    expect(
+      bookingAttrs(resolveBooking(EXTERNAL), { type: "Commercial" }, allowed),
+    ).toBe(resolveBooking(EXTERNAL).attrs);
+  });
+  test("unknown params or values fail the build", () => {
+    expect(() =>
+      bookingAttrs(resolveBooking(""), { type: "Nope" }, allowed),
+    ).toThrow(/booking/i);
+    expect(() =>
+      bookingAttrs(resolveBooking(""), { name: "x" }, allowed),
+    ).toThrow(/booking/i);
   });
 });

@@ -34,7 +34,7 @@ heading: "Pricing"
         <li>Styling assistance</li>
       </ul>
 
-      <a {{ booking.attrs | safe }} class="button"> Book 1 Hour </a>
+      <a {{ booking.attrsFor({ type: "Portrait", package: "Full Session" }) | safe }} class="button"> Book 1 Hour </a>
     </article>
 
     <article class="pricing-card">
@@ -52,7 +52,7 @@ heading: "Pricing"
         <li>Styling assistance</li>
       </ul>
 
-      <a {{ booking.attrs | safe }} class="button"> Book 30 Minutes </a>
+      <a {{ booking.attrsFor({ type: "Portrait", package: "Mini Session" }) | safe }} class="button"> Book 30 Minutes </a>
     </article>
   </div>
 

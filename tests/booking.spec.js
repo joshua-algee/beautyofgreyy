@@ -249,6 +249,8 @@ test.describe("booking form behavior", () => {
     await page.keyboard.press("Tab");
     await page.keyboard.type("Portrait"); // select by typing
     await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Package")).toBeFocused(); // optional, skipped
+    await page.keyboard.press("Tab");
     await expect(page.getByLabel("Location")).toBeFocused();
     await page.keyboard.press("Tab");
     await page.keyboard.type("Soon");
@@ -337,4 +339,124 @@ test("privacy note names Formspree and links its privacy policy", async ({
       "#submit-button + .privacy-note, #submit-button ~ .privacy-note",
     ),
   ).toHaveCount(1);
+});
+
+test.describe("booking CTAs", () => {
+  const FULL = "booking.html?type=Portrait&package=Full+Session";
+  const MINI = "booking.html?type=Portrait&package=Mini+Session";
+
+  test("service-specific CTAs carry their session context", async ({
+    page,
+  }) => {
+    await page.goto("/pricing.html");
+    await expect(
+      page.getByRole("link", { name: "Book 1 Hour" }),
+    ).toHaveAttribute("href", FULL);
+    await expect(
+      page.getByRole("link", { name: "Book 30 Minutes" }),
+    ).toHaveAttribute("href", MINI);
+    await page.goto("/commercial.html");
+    await expect(
+      page.getByRole("link", { name: "Request a Commercial Shoot" }),
+    ).toHaveAttribute("href", "booking.html?type=Commercial");
+  });
+
+  test("general CTAs have no session parameters", async ({ page }) => {
+    for (const path of [
+      "/index.html",
+      "/about.html",
+      "/portfolio.html",
+      "/commercial.html",
+      "/pricing.html",
+    ]) {
+      await page.goto(path);
+      const hrefs = await page
+        .locator('a[href^="booking.html"]')
+        .evaluateAll((as) =>
+          as.map((a) => [a.textContent?.trim(), a.getAttribute("href")]),
+        );
+      for (const [text, href] of hrefs) {
+        if (/Book 1 Hour|Book 30 Minutes|Commercial Shoot/.test(text ?? ""))
+          continue;
+        expect(href, `${path}: ${text}`).toBe("booking.html");
+      }
+    }
+  });
+
+  test("journey: pricing CTA → prefilled form → change → mocked submit", async ({
+    page,
+  }) => {
+    const errors = /** @type {string[]} */ ([]);
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    page.on("pageerror", (e) => errors.push(String(e)));
+    /** @type {string} */
+    let body = "";
+    await page.route(FORMSPREE, (route) => {
+      body = route.request().postData() ?? "";
+      return route.fulfill({ status: 200, json: { ok: true } });
+    });
+    await page.goto("/pricing.html");
+    await page.getByRole("link", { name: "Book 30 Minutes" }).click();
+    await expect(page).toHaveURL(/booking\.html\?/);
+    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Portrait");
+    await expect(page.getByLabel("Package")).toHaveValue("Mini Session");
+    await page.getByLabel("Package").selectOption("Full Session");
+    await page.getByLabel("Full Name").fill("Test Client");
+    await page.getByLabel("Phone").fill("555-555-0100");
+    await page.getByLabel("Possible Booking Dates").fill("August 20");
+    await page.getByRole("button", { name: "Send Booking Request" }).click();
+    await expect(page).toHaveURL(/thank-you\.html$/);
+    expect(body).toMatch(/name="package"\r\n\r\nFull Session/);
+    expect(body).toMatch(/name="shoot-type"\r\n\r\nPortrait/);
+    expect(page.url()).not.toContain("Test");
+    expect(errors).toEqual([]);
+    await expect(page.locator(".thank-you-content")).toContainText(
+      /not confirmed/i,
+    );
+  });
+
+  test("commercial CTA preselects Commercial", async ({ page }) => {
+    await page.goto("/commercial.html");
+    await page
+      .getByRole("link", { name: "Request a Commercial Shoot" })
+      .click();
+    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Commercial");
+    await expect(page.getByLabel("Package")).toHaveValue("");
+  });
+
+  test("package is optional and invalid package values are ignored", async ({
+    page,
+  }) => {
+    await page.goto("/booking.html?package=Platinum&type=Portrait");
+    await expect(page.getByLabel("Package")).toHaveValue("");
+    await expect(page.getByLabel("Package")).not.toHaveAttribute(
+      "required",
+      "",
+    );
+    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Portrait");
+  });
+
+  test("every internal booking-related link resolves", async ({
+    page,
+    request,
+  }) => {
+    for (const path of [
+      "/pricing.html",
+      "/commercial.html",
+      "/booking.html",
+      "/thank-you.html",
+    ]) {
+      await page.goto(path);
+      const hrefs = await page
+        .locator(
+          'a[href]:not([href^="http"]):not([href^="mailto"]):not([href^="tel"]):not([href^="#"])',
+        )
+        .evaluateAll((as) =>
+          as.map((a) => /** @type {HTMLAnchorElement} */ (a).href),
+        );
+      for (const href of new Set(hrefs)) {
+        expect((await request.get(href)).status(), href).toBe(200);
+      }
+    }
+  });
 });

@@ -42,3 +42,24 @@ export function resolveBooking(value) {
     attrs: `href="${escapeAttr(url)}" rel="external noopener noreferrer"`,
   };
 }
+
+/**
+ * Attributes for a service-specific booking CTA. On the on-site form the
+ * validated params are appended (booking.html?type=Commercial); an external
+ * provider's URL is never altered. Unknown params or values throw, so a typo
+ * fails the build instead of shipping a link that silently prefills nothing.
+ * @param {{ url: string, external: boolean, attrs: string }} booking
+ * @param {Record<string, string>} params
+ * @param {Record<string, string[]>} allowed
+ */
+export function bookingAttrs(booking, params, allowed) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (!allowed[key]?.includes(value)) {
+      throw new Error(`Invalid booking CTA parameter ${key}="${value}".`);
+    }
+    query.set(key, value);
+  }
+  if (booking.external || !query.size) return booking.attrs;
+  return `href="${booking.url}?${query}"`;
+}

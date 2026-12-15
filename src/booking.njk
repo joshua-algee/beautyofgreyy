@@ -72,10 +72,21 @@ heading: "Booking"
     <div class="form-group">
       <label for="shoot"> Type of Shoot <span class="required-mark" aria-hidden="true">*</span> </label>
 
-      <select id="shoot" name="shoot-type" data-prefill-param="{{ bookingForm.prefillParam }}" required>
+      <select id="shoot" name="shoot-type" data-prefill-param="type" required>
         <option value="">Select a type of shoot</option>
         {%- for type in bookingForm.shootTypes %}
         <option value="{{ type }}">{{ type }}</option>
+        {%- endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="package"> Package </label>
+
+      <select id="package" name="package" data-prefill-param="package">
+        <option value="">No package selected</option>
+        {%- for pkg in bookingForm.packages %}
+        <option value="{{ pkg }}">{{ pkg }}</option>
         {%- endfor %}
       </select>
     </div>
