@@ -5,36 +5,40 @@ description: "Beautyofgreyy Photography by Miranda Grey Yax. Portrait, lifestyle
 permalink: /index.html
 ---
 <header class="hero">
-  {% photo "hero.jpg", "", "hero" %}
-
   {% include "partials/nav.njk" %}
 
-  <div class="hero-content">
-    <p class="eyebrow">Beautyofgreyy Photography</p>
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <h1>Beauty in the <span class="nowrap">in-between.</span></h1>
 
-    <h1>Beauty in the in-between.</h1>
+      <p class="hero-text">
+        Life is not always black and white. My job is to capture the Grey in
+        your world.
+      </p>
 
-    <p class="hero-text">
-      Life is not always black and white. My job is to capture the Grey in
-      your world.
-    </p>
+      <a {{ booking.attrs | safe }} class="button"> Book a session </a>
 
-    <a {{ booking.attrs | safe }} class="button button-light"> Book a Session </a>
+      <div class="tonal-scale" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="hero-photo">
+      {% photo photos.slots.hero, "hero", "" %}
+    </div>
   </div>
 </header>
 
-<main>
+<main id="main">
   <!-- ABOUT PREVIEW -->
 
   <section class="section">
-    <div class="about-preview">
-      <div class="about-home-photo">
-        {% photo "about/miranda.jpg", "Portrait of Miranda Grey Yax", "about" %}
+    <div class="split">
+      <div class="split-photo portrait-frame">
+        {% photo photos.slots.about, "about" %}
       </div>
 
-      <div class="about-preview-content">
-        <p class="section-label">About Beautyofgreyy</p>
-
+      <div class="prose">
         <h2>Hi, I'm Miranda Grey Yax.</h2>
 
         <p>
@@ -57,9 +61,7 @@ permalink: /index.html
         </p>
 
         <div class="button-row">
-          <a href="about.html" class="button"> More About Me </a>
-
-          <a {{ booking.attrs | safe }} class="text-link"> Book a session → </a>
+          <a href="about.html" class="button button-quiet"> More about me </a>
         </div>
       </div>
     </div>
@@ -68,79 +70,69 @@ permalink: /index.html
   <!-- SERVICES -->
 
   <section class="section section-alt">
-    <div class="section-heading centered">
-      <p class="section-label">Photography Services</p>
-
-      <h2>Let's create something worth remembering.</h2>
-    </div>
+    <h2 class="section-title">Let's create something worth remembering.</h2>
 
     <div class="service-grid">
-      <a href="pricing.html" class="service-card">
-        {% photo "portrait.jpg", "", "card" %}
-        <div class="service-card-content">
-          <p class="card-label">Portrait Photography</p>
-
-          <h3>Sessions starting at $125</h3>
-
-          <span> View portrait pricing → </span>
+      <a href="pricing.html" class="service">
+        <div class="service-photo">
+          {% photo photos.slots["portrait-service"], "card", "" %}
         </div>
+
+        <h3>Portrait photography</h3>
+
+        <p class="service-meta">Sessions starting at $125</p>
+
+        <span class="text-link">View portrait pricing</span>
       </a>
 
-      <a href="commercial.html" class="service-card">
-        {% photo "commercial.jpg", "", "card" %}
-        <div class="service-card-content">
-          <p class="card-label">Commercial Photography</p>
-
-          <h3>Professional imagery for your business.</h3>
-
-          <span> View commercial pricing → </span>
+      <a href="commercial.html" class="service">
+        <div class="service-photo">
+          {% photo photos.slots["commercial-service"], "card", "" %}
         </div>
+
+        <h3>Commercial photography</h3>
+
+        <p class="service-meta">Starting at $100/hour</p>
+
+        <span class="text-link">View commercial pricing</span>
       </a>
     </div>
   </section>
 
   <!-- PORTFOLIO PREVIEW -->
 
+  {%- if photos.featured.length %}
   <section class="section">
-    <div class="section-heading">
-      <p class="section-label">Portfolio</p>
+    <div class="section-head">
+      <h2 class="section-title">Recent work</h2>
 
-      <h2>Recent Work</h2>
+      <a href="portfolio.html" class="text-link"> View the full portfolio </a>
     </div>
 
     <div class="mini-gallery">
-      <div class="mini-photo">
-        {% photo "portfolio/portraits.jpg", "", "tile" %}
-        <span>Portraits</span>
-      </div>
-
-      <div class="mini-photo">
-        {% photo "portfolio/graduation.jpg", "", "tile" %}
-        <span>Graduation</span>
-      </div>
-
-      <div class="mini-photo">
-        {% photo "portfolio/creative.jpg", "", "tile" %}
-        <span>Creative</span>
-      </div>
-    </div>
-
-    <div class="center-button">
-      <a href="portfolio.html" class="button"> View Full Portfolio </a>
+      {%- for g in photos.featured %}
+      <a class="frame" href="{{ g.url }}">
+        <div class="frame-photo">
+          {% photo g.cover, "tile", "" %}
+        </div>
+        <span class="frame-caption">{{ g.name }}</span>
+      </a>
+{%- endfor %}
     </div>
   </section>
+  {%- endif %}
 
   <!-- CTA -->
 
   <section class="cta-section">
-    <p class="section-label">Ready when you are</p>
+    <div class="cta-inner">
+      <h2>Want to set up a shoot?</h2>
 
-    <h2>Want to set up a shoot?</h2>
+      <p>
+        Tell me what you have in mind and we'll start planning your session.
+      </p>
 
-    <p>
-      Tell me what you have in mind and we'll start planning your session.
-    </p>
-
-    <a {{ booking.attrs | safe }} class="button button-light"> Book Now </a>
+      <a {{ booking.attrs | safe }} class="button button-light"> Book a session </a>
+    </div>
   </section>
 </main>

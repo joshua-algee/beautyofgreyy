@@ -28,6 +28,11 @@ Each submission is emailed by Formspree to the address on the Formspree account 
 4. Check the submission appears in the Formspree dashboard.
 5. Record the date here and tick T14 in the roadmap.
 
+## Diagnosis log
+
+- 2026-12-15: the live form action is the real endpoint; CORS allows `https://beautyofgreyy.com`; an empty POST returns 400 with a JSON `errors` array (shown to visitors as "Please check your details: …"); one labelled test submission returned `200 {"ok":true}`. The generic "Something went wrong…" message only appears for a network failure or a non-JSON/error-less response. If it recurs, check the browser Network tab for the `formspree.io/f/…` request status and body.
+- Formspree must have the form's email confirmed/activated by Miranda (first submission triggers a confirmation email to the account address). Until then submissions may sit in the dashboard without being forwarded.
+
 ## Privacy
 
 Personal data is never put in URLs or logged by the site (no analytics, no storage). The form note names Formspree and links its privacy policy; the site makes no retention or compliance claims.

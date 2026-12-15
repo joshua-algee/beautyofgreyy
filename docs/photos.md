@@ -1,45 +1,41 @@
-# Photo intake
+# Photos and the image pipeline
 
-How photography gets onto the site. The pipeline is `config/photos.js` (the `{% photo %}` shortcode, built on `@11ty/eleventy-img`). Masters live in `src/images/` and are **never published**; only processed AVIF/WebP/JPEG output in `_site/img/` ships, with EXIF/XMP/IPTC stripped.
+Photos come from WordPress ([cms.md](cms.md)). The photographer's guide, including export settings, is [client-guide.md](client-guide.md). This page covers how photos become website images.
 
-## Export settings
+## Sources
 
-- sRGB JPEG, quality 90 or higher, at the master size below. Do not pre-sharpen for the web and do not watermark.
-- Metadata is stripped at build, so there is no need to scrub files by hand.
-- Use the exact filename and folder from the table. Replacing a file in place is all that is needed; the build regenerates every size.
-- Keep the subject near the centre. Slots crop with `object-fit: cover`, and the crop differs between desktop and mobile.
+- **WordPress mode** (`WORDPRESS_URL` set): the cleaned originals of published galleries and page photos, downloaded into `.cache/cms/<sha256>.<ext>`.
+- **Local mode** (no `WORDPRESS_URL`): generated, clearly labelled tonal placeholders (`PLACEHOLDER …`) in mixed portrait, landscape and square shapes. Four page photos and three or four per gallery, from `localContent()` in `config/photos.js`. They are never committed and never pass as photos. Production (`SITE_ENV=production`) refuses this mode.
 
-## Delivered output (set per slot in `config/photos.js`)
+## Export settings (for whoever uploads)
 
-AVIF q55, WebP q75, JPEG q80 (mozjpeg), at 480 to 2400 px wide depending on the slot. Hero images are `loading="eager"` with `fetchpriority="high"`; every other photo is lazy. `width`/`height` come from the master, and the parent box's CSS size reserves the space, so there is no layout shift.
+sRGB JPEG, quality 90+, about 2400 px on the long edge (larger is fine, never upscaled), no watermark or output sharpening. Metadata is removed on upload and again in the build, so files don't need scrubbing by hand.
 
-## Photos to provide
+## Delivery (`config/photos.js`)
 
-| File (in `src/images/`)    | Master size | Ratio | Where it appears                        |
-| -------------------------- | ----------- | ----- | --------------------------------------- |
-| `hero.jpg`                 | 2400×1600   | 3:2   | Home hero, every page banner, thank-you |
-| `about/miranda.jpg`        | 1600×2000   | 4:5   | Home about preview, About page          |
-| `portrait.jpg`             | 2000×1600   | 5:4   | Home "Portrait Photography" card        |
-| `commercial.jpg`           | 2000×1600   | 5:4   | Home "Commercial Photography" card      |
-| `portfolio/portraits.jpg`  | 2000×2000   | 1:1   | Portfolio card and home mini-gallery    |
-| `portfolio/couples.jpg`    | 2000×2000   | 1:1   | Portfolio card                          |
-| `portfolio/lifestyle.jpg`  | 2000×2000   | 1:1   | Portfolio card                          |
-| `portfolio/graduation.jpg` | 2000×2000   | 1:1   | Portfolio card and home mini-gallery    |
-| `portfolio/creative.jpg`   | 2000×2000   | 1:1   | Portfolio card and home mini-gallery    |
-| `portfolio/events.jpg`     | 2000×2000   | 1:1   | Portfolio card                          |
+`{% photo item, "preset" %}` renders the photo's own alt text. `{% photo item, "preset", "" %}` marks that use as decorative.
 
-Larger masters are fine; smaller ones are never upscaled.
+| Preset                       | Used for                           | Widths (px) | Shape                                   |
+| ---------------------------- | ---------------------------------- | ----------- | --------------------------------------- |
+| `hero`                       | Home hero (eager, `fetchpriority`) | 640–2400    | Box 4:5 desktop, cropped (`object-fit`) |
+| `about`                      | About portrait                     | 480–1200    | Box, cropped                            |
+| `card`                       | Home service cards                 | 480–1600    | 5:4 box, cropped                        |
+| `tile`/`gallery`             | Home featured / portfolio cards    | 480–1600    | 3:4 / 4:5 box, cropped                  |
+| `galleryLead`/`galleryPhoto` | Gallery pages (first eager)        | 480–1800    | Natural shape, never cropped            |
 
-## Placeholders
+Every photo is output as AVIF q55, WebP q75 and JPEG q80 (mozjpeg). `width`/`height` attributes plus the CSS box (or `height: auto` for natural photos) reserve space, so there is no layout shift. Sharp drops EXIF/XMP/IPTC; never pass `withMetadata`/`keepMetadata`. A test checks the built files.
 
-Until a master is a real file (non-empty), the build generates a tonal SVG labelled `PLACEHOLDER <file>` so layout, srcset and LCP can be tested. They are generated at build time and not committed. `test.fixme("all photo masters are real photos")` in `tests/smoke.spec.js` flips to `test` once real photos land.
+Boxed slots crop around the centre, so keep subjects central. Gallery pages show each photo at its own shape in one column. Portrait photos are capped at `min(640px, 64vh)` wide so they fit the screen.
 
-## Alt text
+## Caching
 
-`{% photo "file.jpg", "alt text", "preset" %}`: the alt argument is required. Use `""` only when the photo is decorative or the same information is in adjacent visible text (hero backdrop, labelled cards and tiles). The About portrait currently says "Portrait of Miranda Grey Yax" and should be reviewed with the real photo. Never write descriptions of photos nobody has seen; alt text for real work is written with and approved by the photographer.
+- Originals: content-addressed by the sha256 WordPress reports, which is verified on download. An unchanged photo is never downloaded again, and a replaced file has a new hash, so it is.
+- Processed images: `.cache/img`, named by eleventy-img's hash of source content **and** settings. Unchanged photos are skipped. A replaced photo or a changed setting (quality, widths, formats) produces new files. Custom `filenameFormat`s break this disk cache, so don't add one.
+- Each build copies only the files it used into `<output>/img` and deletes anything else there, so removed photos disappear even without emptying the output folder.
+- Cold local build: about 20 s. Warm: under 1 s. Delete `.cache/` to force a cold build.
 
-## Adding a new slot
+## Adding a new photo slot
 
-1. Add the file and its recommended size/tone to `MASTERS` in `config/photos.js`.
-2. Pick (or add) a preset there; its `sizes` must match the slot's layout width in `src/style.css`.
-3. Put `{% photo ... %}` inside a positioned container (`position: relative; isolation: isolate`); `.photo` fills it.
+1. Add the slot to `BOG_SLOTS` in `wordpress/beautyofgreyy-cms/includes/content.php` and `SLOTS` in `config/cms.js` (same slug), and bump `BOG_CMS_VERSION`.
+2. Add its placeholder shape to `SLOT_SHAPES` in `config/photos.js`.
+3. Render it inside a positioned box (`position: relative; isolation: isolate`) with `{% photo photos.slots["slug"], "preset" %}`. Pick or add a preset whose `sizes` match the layout in `src/style.css`.

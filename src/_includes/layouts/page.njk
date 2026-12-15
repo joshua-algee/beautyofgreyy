@@ -1,19 +1,17 @@
 ---
 layout: layouts/base.njk
 ---
-{#- Inner pages: sub-hero (eyebrow + h1) above the page body in <main>. -#}
-<header class="sub-hero">
-  {% photo "hero.jpg", "", "banner" %}
-
+{#- Inner pages: a typographic page header (eyebrow + h1) above the body in <main>. -#}
+<header class="page-header">
   {% include "partials/nav.njk" %}
 
-  <div class="sub-hero-content">
+  <div class="page-intro">
     <p class="eyebrow">{{ eyebrow | escape }}</p>
 
     <h1>{{ heading | escape }}</h1>
   </div>
 </header>
 
-<main>
+<main id="main">
 {{ content | safe }}
 </main>

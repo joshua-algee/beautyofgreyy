@@ -3,3 +3,5 @@ playwright-report/
 test-results/
 _site/
 .cache/
+playwright-report-wp/
+test-results-wp/

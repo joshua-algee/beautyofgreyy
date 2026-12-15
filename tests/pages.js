@@ -13,6 +13,37 @@ export const pages = [
     nav: "commercial.html",
   },
   { path: "/portfolio.html", title: "Portfolio", nav: "portfolio.html" },
+  // Gallery pages: one per non-empty gallery (local builds use placeholders).
+  {
+    path: "/portfolio-portraits.html",
+    title: "Portraits",
+    nav: "portfolio.html",
+  },
+  {
+    path: "/portfolio-couples.html",
+    title: "Couples",
+    nav: "portfolio.html",
+  },
+  {
+    path: "/portfolio-lifestyle.html",
+    title: "Lifestyle",
+    nav: "portfolio.html",
+  },
+  {
+    path: "/portfolio-graduation.html",
+    title: "Graduation",
+    nav: "portfolio.html",
+  },
+  {
+    path: "/portfolio-creative.html",
+    title: "Creative",
+    nav: "portfolio.html",
+  },
+  {
+    path: "/portfolio-events.html",
+    title: "Events",
+    nav: "portfolio.html",
+  },
   { path: "/booking.html", title: "Book a Session", nav: "booking.html" },
   {
     path: "/thank-you.html",
