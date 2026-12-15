@@ -10,7 +10,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { makeImage } from "../tests/fixtures/images.js";
-import { ADMIN, CLIENT, WP, env, postId, rest, upload } from "./helpers.js";
+import {
+  ADMIN,
+  CLIENT,
+  WP,
+  env,
+  galleryMarkup,
+  postId,
+  rest,
+  upload,
+} from "./helpers.js";
 
 test.describe.configure({ mode: "serial", timeout: 240_000 });
 
@@ -286,4 +295,90 @@ test("4. a photo removed from every gallery can then be deleted from the Media L
   expect(await buildAndReadGallery("couples")).toEqual([
     "Replacement test photo",
   ]);
+});
+
+test("5. change a page photo from the dashboard menu and see it after a rebuild", async ({
+  page,
+}, testInfo) => {
+  // Background (API): one gallery photo, so the site can build even when this test runs alone.
+  const bg = await upload(
+    ADMIN,
+    "events-bg.jpg",
+    await makeImage({ label: "EVENTS" }),
+  );
+  await rest(`/wp/v2/media/${bg.json.id}`, {
+    user: ADMIN,
+    method: "POST",
+    body: { alt_text: "Events background" },
+  });
+  await rest(`/wp/v2/bog-galleries/${postId("bog_gallery", "events")}`, {
+    user: ADMIN,
+    method: "POST",
+    body: {
+      content: galleryMarkup([
+        { id: bg.json.id, url: bg.json.source_url, alt: "Events background" },
+      ]),
+    },
+  });
+
+  await login(page);
+
+  // Both menus must open their lists (regression: both were 403 for this role).
+  for (const [menu, row] of [
+    ["Portfolio galleries", "Couples"],
+    ["Page photos", "Homepage hero"],
+  ]) {
+    await page.goto(`${WP}/wp-admin/`);
+    await page
+      .locator("#adminmenu")
+      .getByRole("link", { name: menu, exact: true })
+      .first()
+      .click();
+    await expect(page.locator("#the-list")).toContainText(row);
+  }
+
+  // Open the hero, upload a new photo in the media modal and choose it.
+  await page
+    .locator("#the-list")
+    .getByRole("link", { name: "Homepage hero", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Change page photo" }),
+  ).toBeVisible();
+  // WordPress renders these as role="button" links. Replace = remove, then choose.
+  const remove = page.getByRole("button", { name: "Remove photo" });
+  if (await remove.isVisible()) await remove.click();
+  await page.getByRole("button", { name: "Choose photo" }).click();
+  const modal = page.locator(".media-modal:visible");
+  await modal.getByRole("tab", { name: "Upload files" }).click();
+  await modal.locator('input[type="file"]').setInputFiles(
+    await fixture(testInfo, "new-hero.jpg", {
+      label: "NEW HERO",
+      width: 1000,
+      height: 500,
+    }),
+  );
+  await expect(modal.locator("li.attachment.selected")).toHaveCount(1, {
+    timeout: 60_000,
+  });
+  await expect(modal.locator("li.attachment.selected .uploading")).toHaveCount(
+    0,
+    { timeout: 60_000 },
+  );
+  await modal.getByRole("button", { name: "Choose photo" }).click();
+  await expect(page.locator("#postimagediv img")).toBeVisible();
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(page.locator("#message")).toContainText(/updated/i);
+
+  // Rebuild the website: the hero is now the new 2:1 photo.
+  await buildAndReadGallery("couples");
+  const home = readFileSync(join(out, "index.html"), "utf8");
+  const hero =
+    home.slice(home.indexOf('class="hero-photo"')).match(/<img\b[^>]*>/)?.[0] ??
+    "";
+  const [w, h] = ["width", "height"].map((a) =>
+    Number(hero.match(new RegExp(`${a}="([0-9]+)"`))?.[1]),
+  );
+  expect(w / h).toBe(2);
 });

@@ -43,6 +43,29 @@ function bog_sync_roles(): void {
 }
 
 /**
+ * Without this, the Photo Manager gets "Sorry, you are not allowed to access
+ * this page" on the gallery and page-photo lists. Their menus hold a single
+ * item ("Add New" is not allowed), so core drops the submenu
+ * (wp-admin/includes/menu.php); the page then has no menu parent, and
+ * user_can_access_admin_page() falls back to matching the bare "edit.php"
+ * against the Posts submenu items this user may not open
+ * ($_wp_submenu_nopriv['edit.php']). Removing the Posts menu and those stale
+ * entries for such users clears that false match. It grants nothing: edit.php
+ * still checks edit_posts for blog posts (covered by tests-wp).
+ */
+add_action(
+	'admin_menu',
+	function () {
+		global $submenu, $_wp_submenu_nopriv;
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			remove_menu_page( 'edit.php' );
+			unset( $submenu['edit.php'], $_wp_submenu_nopriv['edit.php'] );
+		}
+	},
+	999
+);
+
+/**
  * Photos (attachments) normally use blog-post capabilities. Photo Managers get
  * photo-only capabilities instead, so they never need access to posts.
  */

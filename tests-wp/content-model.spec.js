@@ -46,10 +46,11 @@ test.describe("content model", () => {
     const save = await rest(`/wp/v2/bog-galleries/${id}`, {
       user: CLIENT,
       method: "POST",
-      body: { title: "Renamed" },
+      body: { title: "Renamed", slug: "renamed" },
     });
     expect(save.status, save.text).toBe(200);
     expect(save.json.title.raw).toBe("Couples");
+    expect(save.json.slug).toBe("couples"); // the site finds galleries by slug
   });
 
   test("an emptied gallery still opens with a Gallery block ready for photos", async () => {

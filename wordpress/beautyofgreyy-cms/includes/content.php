@@ -90,14 +90,20 @@ function bog_register_types(): void {
  */
 add_filter(
 	'wp_insert_post_data',
-	function ( $data ) {
+	function ( $data, $postarr ) {
+		// Slugs are the keys the website uses: an existing entry keeps its own.
+		if ( in_array( $data['post_type'], array( 'bog_gallery', 'bog_slot' ), true ) && ! empty( $postarr['ID'] ) ) {
+			$data['post_name'] = get_post_field( 'post_name', (int) $postarr['ID'], 'raw' );
+		}
 		$fixed = 'bog_gallery' === $data['post_type'] ? ( BOG_GALLERIES[ $data['post_name'] ] ?? null )
 			: ( 'bog_slot' === $data['post_type'] ? ( BOG_SLOTS[ $data['post_name'] ][0] ?? null ) : null );
 		if ( $fixed ) {
 			$data['post_title'] = $fixed;
 		}
 		return $data;
-	}
+	},
+	10,
+	2
 );
 
 /**
