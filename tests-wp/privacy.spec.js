@@ -219,12 +219,17 @@ test.describe("deletion protection", () => {
       .fill(env.WP_CLIENT_PASSWORD);
     await page.getByRole("button", { name: "Log In" }).click();
     await page.waitForURL(/wp-admin/);
+    // WordPress renders it as <a role="button" aria-label="Delete “…” permanently">.
+    const deleteLink = ".row-actions .delete a";
+    const spare = await upload(CLIENT, "spare.jpg", await makeImage());
     await page.goto(`${WP}/wp-admin/upload.php?mode=list`);
+    // Positive control: an unused photo does offer Delete.
+    const unused = page.locator(`#post-${spare.json.id}`);
+    await expect(unused).toContainText("Not used");
+    await expect(unused.locator(deleteLink)).toHaveCount(1);
     const row = page.locator(`#post-${m.cover.id}`);
     await expect(row).toContainText("Graduation");
-    await expect(
-      row.getByRole("link", { name: /Delete Permanently/i }),
-    ).toHaveCount(0);
+    await expect(row.locator(deleteLink)).toHaveCount(0);
   });
 });
 

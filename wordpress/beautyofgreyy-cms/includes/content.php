@@ -57,7 +57,7 @@ function bog_register_types(): void {
 			'rest_base'     => 'bog-galleries',
 			'menu_icon'     => 'dashicons-format-gallery',
 			'menu_position' => 5,
-			'supports'      => array( 'editor', 'thumbnail' ),
+			'supports'      => array( 'title', 'editor', 'thumbnail' ),
 			'template'      => array( array( 'core/gallery', array( 'linkTo' => 'none' ) ) ),
 		)
 	);
@@ -83,6 +83,44 @@ function bog_register_types(): void {
 		)
 	);
 }
+
+/**
+ * Titles are shown so the editor reads "Couples", not "No title", but the
+ * names are fixed (the website's own labels): any edit is reset on save.
+ */
+add_filter(
+	'wp_insert_post_data',
+	function ( $data ) {
+		$fixed = 'bog_gallery' === $data['post_type'] ? ( BOG_GALLERIES[ $data['post_name'] ] ?? null )
+			: ( 'bog_slot' === $data['post_type'] ? ( BOG_SLOTS[ $data['post_name'] ][0] ?? null ) : null );
+		if ( $fixed ) {
+			$data['post_title'] = $fixed;
+		}
+		return $data;
+	}
+);
+
+/**
+ * The post-type template only applies to new posts, so a gallery whose
+ * content was emptied would open blank. Give the editor an empty Gallery
+ * block whenever the content has none.
+ */
+add_filter(
+	'rest_prepare_bog_gallery',
+	function ( $response, $post, $request ) {
+		if ( 'edit' !== $request['context'] || has_block( 'core/gallery', $post ) ) {
+			return $response;
+		}
+		$data = $response->get_data();
+		if ( isset( $data['content']['raw'] ) ) {
+			$data['content']['raw'] = BOG_EMPTY_GALLERY . $data['content']['raw'];
+			$response->set_data( $data );
+		}
+		return $response;
+	},
+	10,
+	3
+);
 
 /** Galleries only offer the blocks the site renders. */
 add_filter(

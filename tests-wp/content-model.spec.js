@@ -37,6 +37,34 @@ test.describe("content model", () => {
     }
   });
 
+  test("galleries show their name in the editor and cannot be renamed", async () => {
+    const id = postId("bog_gallery", "couples");
+    const before = await rest(`/wp/v2/bog-galleries/${id}?context=edit`, {
+      user: CLIENT,
+    });
+    expect(before.json.title?.raw).toBe("Couples");
+    const save = await rest(`/wp/v2/bog-galleries/${id}`, {
+      user: CLIENT,
+      method: "POST",
+      body: { title: "Renamed" },
+    });
+    expect(save.status, save.text).toBe(200);
+    expect(save.json.title.raw).toBe("Couples");
+  });
+
+  test("an emptied gallery still opens with a Gallery block ready for photos", async () => {
+    const id = postId("bog_gallery", "events");
+    await rest(`/wp/v2/bog-galleries/${id}`, {
+      user: ADMIN,
+      method: "POST",
+      body: { content: "" },
+    });
+    const res = await rest(`/wp/v2/bog-galleries/${id}?context=edit`, {
+      user: CLIENT,
+    });
+    expect(res.json.content.raw).toContain("<!-- wp:gallery");
+  });
+
   test("four page-photo slots are readable anonymously", async () => {
     const res = await rest("/wp/v2/bog-slots?per_page=100");
     expect(res.status).toBe(200);
