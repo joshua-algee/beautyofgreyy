@@ -15,7 +15,7 @@ user-invocable: false
 
 ## Facts: source of truth
 
-Prices, package contents, turnaround times and travel-fee policy live **only** in `pricing.html` and `commercial.html`. Read them there; never invent, round or "improve" numbers, and change them only when the user gives new figures. Bio facts live in `about.html`.
+Prices, package contents, turnaround times and travel-fee policy live **only** in `src/pricing.njk` and `src/commercial.njk` (moving to `src/_data/` in roadmap T2). Read them there; never invent, round or "improve" numbers, and change them only when the user gives new figures. Bio facts live in `src/about.njk`.
 
 ## Voice
 
@@ -23,7 +23,7 @@ First person from Miranda, warm, personal, unpretentious and reassuring ("You do
 
 ## Visual identity (current — open to redesign)
 
-- Warm neutral palette rooted in "grey": tokens on `:root` in `style.css` (`--background #f7f3ee`, `--background-alt #eee7df`, `--text #2d2926`, `--muted #70665f`, `--border #d7cdc4`, `--dark #292522`).
+- Warm neutral palette rooted in "grey": tokens on `:root` in `src/style.css` (`--background #f7f3ee`, `--background-alt #eee7df`, `--text #2d2926`, `--muted #70665f`, `--border #d7cdc4`, `--dark #292522`).
 - Serif typography (Georgia stack), editorial feel, generous whitespace, photography first.
 - The redesign may evolve palette/type, but should stay calm, warm, tonal and photo-led — grey as a concept, not dull grey UI. Ask before changing the name, tagline or logo concept.
 

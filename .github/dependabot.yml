@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Eleventy 4 ("Build Awesome") is a planned upgrade, not a routine bump.
+      - dependency-name: "@11ty/eleventy"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
         patterns: ["*"]

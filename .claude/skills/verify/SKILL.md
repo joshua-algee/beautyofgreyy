@@ -8,7 +8,7 @@ argument-hint: "[page.html ...]  (defaults to pages changed in git, else index.h
 
 1. **Deterministic checks** — run `npm run check` (Prettier, ESLint, Stylelint, html-validate, Playwright e2e + axe). If anything fails, fix it and re-run before continuing. For a failing test, read `test-results/**/error-context.md`, not the HTML report.
 
-2. **Pick pages** — use `$ARGUMENTS` if given; otherwise the `*.html` files in `git diff --name-only HEAD` (if only `style.css`/`script.js` changed, use `index.html` plus the pages most affected); otherwise `index.html`.
+2. **Pick pages** — use `$ARGUMENTS` if given; otherwise the pages whose `src/*.njk` appear in `git diff --name-only HEAD` (`src/about.njk` → `about.html`; if only layouts, partials, `src/style.css` or `src/script.js` changed, use `index.html` plus the pages most affected); otherwise `index.html`.
 
 3. **Serve** — start `npm run serve` in the background (port 4173) unless already running.
 

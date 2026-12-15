@@ -1,15 +1,16 @@
 ---
 paths:
-  - "*.html"
+  - "src/**/*.njk"
+  - "eleventy.config.js"
 ---
 
-# HTML page conventions
+# Page template conventions (Eleventy 3 + Nunjucks)
 
-- No templates: `<nav class="navbar">` and `<footer>` are copied into every page. A nav or footer change must be applied to **all** pages (`thank-you.html` has a nav but intentionally no footer).
-- Each page marks its own nav link `class="active"`; "Book Now" also carries `nav-book`.
-- Home uses `<header class="hero">`; other pages use `<header class="sub-hero">` with `.sub-hero-content` (eyebrow + `h1`). Exactly one `h1` per page.
-- Every indexable page needs a unique `<title>` ending in `| Beautyofgreyy Photography` and a `meta name="description"`. Non-indexable pages (thank-you) use `meta name="robots" content="noindex"`.
-- Scripts: only `script.js` with `defer`. No inline scripts/styles; styling goes in `style.css`.
-- Encode `&` as `&amp;`; void elements are self-closed (`<meta ... />`), matching Prettier.
-- Adding, renaming or removing a page: update `tests/pages.js` and the nav on every page. `scripts/build.mjs` picks up root `*.html` automatically.
+- Pages are `src/<name>.njk` with front matter and an explicit `permalink: /<name>.html` (URLs stay `.html`; see `docs/architecture.md`). Output goes to `_site/`; never edit `_site/`.
+- Layouts: `layouts/page.njk` (inner pages) renders `<header class="sub-hero">` with nav + `eyebrow` + `heading` (the page's only `h1`) and wraps the body in `<main>`. `layouts/base.njk` (home, thank-you) renders only `<head>` and the footer, so the page writes its own `<header>` and includes `partials/nav.njk` inside it. Exactly one `h1` per page.
+- Nav and footer are edited once, in `src/_includes/partials/`. The nav marks the current page `active` by comparing `page.filePathStem`; "Book Now" carries `nav-book`.
+- Front matter: `title` (rendered as `<title>{title} | Beautyofgreyy Photography</title>`; empty on home), `description` (required on indexable pages), `noindex: true` for non-indexable pages (thank-you), `footer: false` to drop the footer (thank-you).
+- Output is HTML-validated after build (`npm run lint:html`), not per edit, and Prettier does not format `.njk`: keep the 2-space indentation and self-closed void elements (`<meta ... />`) by hand. Encode `&` as `&amp;` in markup; front-matter strings are escaped by the layout.
+- Scripts: only `script.js` with `defer`. No inline scripts/styles; styling goes in `src/style.css`.
+- Adding, renaming or removing a page: update `tests/pages.js` and the nav partial.
 - The booking form contract with `script.js`: `#booking-form` (action = Formspree URL), `#submit-button`, `#form-status`. Changing these ids breaks submission and `tests/booking.spec.js`.
