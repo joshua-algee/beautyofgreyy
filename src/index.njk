@@ -101,6 +101,7 @@ permalink: /index.html
 
   <!-- PORTFOLIO PREVIEW -->
 
+  {%- if photos.featured.length %}
   <section class="section">
     <div class="section-head">
       <h2 class="section-title">Recent work</h2>
@@ -119,6 +120,7 @@ permalink: /index.html
 {%- endfor %}
     </div>
   </section>
+  {%- endif %}
 
   <!-- CTA -->
 

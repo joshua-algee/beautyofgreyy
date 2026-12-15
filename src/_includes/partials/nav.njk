@@ -13,13 +13,14 @@
   <button
     class="nav-toggle"
     type="button"
-    aria-label="Open navigation"
+    aria-label="Menu"
+    aria-controls="nav-links"
     aria-expanded="false"
   >
     ☰
   </button>
 
-  <div class="nav-links">
+  <div class="nav-links" id="nav-links">
 {%- for item in navItems %}
 {%- set classes = [] %}
 {%- if item.cta %}{% set classes = (classes.push("nav-book"), classes) %}{% endif %}

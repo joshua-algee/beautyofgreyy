@@ -159,6 +159,20 @@ test("empty galleries are omitted; covers fall back to the first photo", async (
   await mock.close();
 });
 
+test("home omits the Recent work section when no featured gallery has photos", async () => {
+  const { state, mock, photo, env } = await setup();
+  // Only a gallery that is not featured on the home page has photos.
+  state.galleries[1] = gallery("couples", [await photo(120, 80)]);
+  const out = await build(env);
+
+  const home = read(out, "index.html");
+  expect(home).not.toContain("Recent work");
+  expect(home).not.toContain("mini-gallery");
+  expect(home).not.toContain("View the full portfolio");
+  expect(home).toContain("Want to set up a shoot?"); // rest of the page intact
+  await mock.close();
+});
+
 test("page photos come from WordPress with hero priority", async () => {
   const { state, mock, photo, env } = await setup();
   state.galleries[0] = gallery("portraits", [await photo(120, 80)]);

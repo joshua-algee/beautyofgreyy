@@ -1151,13 +1151,9 @@ a.frame:hover .frame-caption {
     flex-direction: column;
     align-items: flex-start;
   }
-}
 
-/* =========================================
-   MOBILE NAV AND SINGLE-COLUMN LAYOUTS
-========================================= */
-
-@media (width <= 800px) {
+  /* The logo and six inline links need about 880px; below that the logo and
+     the Book Now button wrap, so the menu collapses here (not at 800px). */
   .nav-toggle {
     display: block;
   }
@@ -1191,7 +1187,13 @@ a.frame:hover .frame-caption {
     padding: 14px 18px;
     text-align: center;
   }
+}
 
+/* =========================================
+   SINGLE-COLUMN LAYOUTS
+========================================= */
+
+@media (width <= 800px) {
   .hero-grid {
     grid-template-columns: 1fr;
     min-height: 0;
