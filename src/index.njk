@@ -24,7 +24,7 @@ permalink: /index.html
     </div>
 
     <div class="hero-photo">
-      {% photo "hero.jpg", "", "hero" %}
+      {% photo photos.slots.hero, "hero", "" %}
     </div>
   </div>
 </header>
@@ -35,7 +35,7 @@ permalink: /index.html
   <section class="section">
     <div class="split">
       <div class="split-photo portrait-frame">
-        {% photo "about/miranda.jpg", "Portrait of Miranda Grey Yax", "about" %}
+        {% photo photos.slots.about, "about" %}
       </div>
 
       <div class="prose">
@@ -75,7 +75,7 @@ permalink: /index.html
     <div class="service-grid">
       <a href="pricing.html" class="service">
         <div class="service-photo">
-          {% photo "portrait.jpg", "", "card" %}
+          {% photo photos.slots["portrait-service"], "card", "" %}
         </div>
 
         <h3>Portrait photography</h3>
@@ -87,7 +87,7 @@ permalink: /index.html
 
       <a href="commercial.html" class="service">
         <div class="service-photo">
-          {% photo "commercial.jpg", "", "card" %}
+          {% photo photos.slots["commercial-service"], "card", "" %}
         </div>
 
         <h3>Commercial photography</h3>
@@ -109,26 +109,14 @@ permalink: /index.html
     </div>
 
     <div class="mini-gallery">
-      <figure class="frame">
+      {%- for g in photos.featured %}
+      <a class="frame" href="{{ g.url }}">
         <div class="frame-photo">
-          {% photo "portfolio/portraits.jpg", "", "tile" %}
+          {% photo g.cover, "tile", "" %}
         </div>
-        <figcaption>Portraits</figcaption>
-      </figure>
-
-      <figure class="frame">
-        <div class="frame-photo">
-          {% photo "portfolio/graduation.jpg", "", "tile" %}
-        </div>
-        <figcaption>Graduation</figcaption>
-      </figure>
-
-      <figure class="frame">
-        <div class="frame-photo">
-          {% photo "portfolio/creative.jpg", "", "tile" %}
-        </div>
-        <figcaption>Creative</figcaption>
-      </figure>
+        <span class="frame-caption">{{ g.name }}</span>
+      </a>
+{%- endfor %}
     </div>
   </section>
 

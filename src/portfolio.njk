@@ -17,47 +17,14 @@ heading: "Portfolio"
   </div>
 
   <div class="portfolio-grid">
-    <figure class="frame">
-      <div class="frame-photo">
-        {% photo "portfolio/portraits.jpg", "", "gallery" %}
-      </div>
-      <figcaption>Portraits</figcaption>
-    </figure>
-
-    <figure class="frame">
-      <div class="frame-photo">
-        {% photo "portfolio/couples.jpg", "", "gallery" %}
-      </div>
-      <figcaption>Couples</figcaption>
-    </figure>
-
-    <figure class="frame">
-      <div class="frame-photo">
-        {% photo "portfolio/lifestyle.jpg", "", "gallery" %}
-      </div>
-      <figcaption>Lifestyle</figcaption>
-    </figure>
-
-    <figure class="frame">
-      <div class="frame-photo">
-        {% photo "portfolio/graduation.jpg", "", "gallery" %}
-      </div>
-      <figcaption>Graduation</figcaption>
-    </figure>
-
-    <figure class="frame">
-      <div class="frame-photo">
-        {% photo "portfolio/creative.jpg", "", "gallery" %}
-      </div>
-      <figcaption>Creative</figcaption>
-    </figure>
-
-    <figure class="frame">
-      <div class="frame-photo">
-        {% photo "portfolio/events.jpg", "", "gallery" %}
-      </div>
-      <figcaption>Events</figcaption>
-    </figure>
+    {%- for g in photos.galleries %}
+      <a class="frame" href="{{ g.url }}">
+        <div class="frame-photo">
+          {% photo g.cover, "gallery", "" %}
+        </div>
+        <span class="frame-caption">{{ g.name }}</span>
+      </a>
+{%- endfor %}
   </div>
 </section>
 

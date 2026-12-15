@@ -23,7 +23,7 @@
 {%- for item in navItems %}
 {%- set classes = [] %}
 {%- if item.cta %}{% set classes = (classes.push("nav-book"), classes) %}{% endif %}
-{%- if page.filePathStem + ".html" == "/" + item.url %}{% set classes = (classes.push("active"), classes) %}{% endif %}
+{%- if (navCurrent or (page.filePathStem + ".html") | replace("/", "")) == item.url %}{% set classes = (classes.push("active"), classes) %}{% endif %}
     <a {% if item.booking %}{{ booking.attrs | safe }}{% else %}href="{{ item.url }}"{% endif %}{% if classes.length %} class="{{ classes | join(' ') }}"{% endif %}>{{ item.label }}</a>
 {%- endfor %}
   </div>

@@ -1,0 +1,41 @@
+---
+layout: layouts/page.njk
+pagination:
+  data: photos.galleries
+  size: 1
+  alias: gallery
+permalink: "/portfolio-{{ gallery.key }}.html"
+eyebrow: "Portfolio"
+navCurrent: "portfolio.html"
+eleventyComputed:
+  title: "{{ gallery.name }}"
+  heading: "{{ gallery.name }}"
+  description: "{{ gallery.name }} photography by Beautyofgreyy Photography."
+---
+{#- One page per non-empty gallery, photos in the order set in WordPress,
+    each at its own shape (no cropping). The first photo is the LCP. -#}
+<section class="section gallery">
+  <div class="gallery-photos">
+{%- for p in gallery.photos %}
+{%- set shape = "portrait" if p.height > p.width * 1.05 else ("landscape" if p.width > p.height * 1.05 else "square") %}
+    <figure class="gallery-photo is-{{ shape }}">
+      {% photo p, ("galleryLead" if loop.first else "galleryPhoto") %}
+{%- if p.caption %}
+      <figcaption>{{ p.caption }}</figcaption>
+{%- endif %}
+    </figure>
+{%- endfor %}
+  </div>
+
+  <p class="gallery-back">
+    <a href="portfolio.html" class="text-link">Back to the portfolio</a>
+  </p>
+</section>
+
+<section class="cta-section">
+  <div class="cta-inner">
+    <h2>Like what you see?</h2>
+
+    <a {{ booking.attrs | safe }} class="button button-light"> Book a session </a>
+  </div>
+</section>

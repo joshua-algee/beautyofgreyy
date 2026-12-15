@@ -604,7 +604,20 @@ picture {
   align-items: end;
 }
 
-.frame figcaption {
+a.frame {
+  display: block;
+  text-decoration: none;
+}
+
+a.frame:hover .frame-caption {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+
+.frame figcaption,
+.frame-caption {
+  display: block;
   margin-top: 12px;
   font-family: var(--font-sans);
   font-size: var(--text-sm);
@@ -829,6 +842,51 @@ picture {
 
 .portfolio-grid .frame:nth-child(even) {
   transform: translateY(clamp(48px, 7vw, 96px));
+}
+
+/* =========================================
+   GALLERY PAGES (one column, each photo at its own shape, never cropped;
+   width/height attributes reserve the space, so nothing shifts on load)
+========================================= */
+
+.gallery-photos {
+  display: grid;
+  justify-items: center;
+  gap: clamp(48px, 7vw, 96px);
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.gallery-photo {
+  width: 100%;
+}
+
+.gallery-photo.is-portrait {
+  width: min(100%, 640px, 64vh);
+}
+
+.gallery-photo.is-square {
+  width: min(100%, 760px, 80vh);
+}
+
+.photo-natural {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--placeholder);
+}
+
+.gallery-photo figcaption {
+  margin-top: 12px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.gallery-back {
+  margin-top: clamp(48px, 7vw, 96px);
+  text-align: center;
 }
 
 /* =========================================

@@ -141,18 +141,13 @@ test("processed images carry no EXIF/XMP/IPTC metadata", () => {
   }
 });
 
-// KNOWN ISSUE: photo masters in src/images/ are 0-byte placeholders, so the
-// site renders generated PLACEHOLDER images. Flip to test() once real photos land.
-test.fixme("all photo masters are real photos", () => {
-  const dir = path.resolve("src/images");
-  const walk = (d) =>
-    fs
-      .readdirSync(d, { withFileTypes: true })
-      .flatMap((e) =>
-        e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)],
-      );
-  for (const f of walk(dir)) {
-    expect(fs.statSync(f).size, f).toBeGreaterThan(10_000);
+// KNOWN ISSUE: photos come from WordPress (docs/cms.md), but no production
+// WordPress exists yet, so builds without WORDPRESS_URL render labelled
+// placeholders. Flip to test() once CI builds from the real WordPress.
+test.fixme("the built site shows real photos, not placeholders", () => {
+  for (const f of fs.readdirSync("_site").filter((n) => n.endsWith(".html"))) {
+    const html = fs.readFileSync(path.join("_site", f), "utf8");
+    expect(html, f).not.toContain('alt="Placeholder');
   }
 });
 
