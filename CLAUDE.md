@@ -1,33 +1,83 @@
 # CLAUDE.md
 
-Static marketing site for **Beautyofgreyy Photography** (photographer Miranda Grey Yax) at `beautyofgreyy.com`. Plain HTML/CSS/vanilla JS, no framework. The current design is a starting point; the redesign happens on the `redesign` branch. Load the `brand` skill before copy, design or pricing work.
+Static marketing site for **Beautyofgreyy Photography** (photographer Miranda Grey Yax) at `beautyofgreyy.com`. Eleventy 3 + Nunjucks templates, plain CSS and vanilla JS, no client framework. The current design is a starting point; the redesign happens on the `redesign` branch. Load the `brand` skill before copy, design or pricing work.
+
+## Working principles
+
+- You have broad creative and technical freedom. The existing site isn't something to preserve: redesign, refactor, replace or remove whatever makes the site better, take on closely related improvements, and challenge the plan when you find a better approach. Use skills and agents proactively.
+- Don't let missing photos or business info block progress. Build polished slots that real assets fill later, and never invent facts: anything missing is omitted.
+- Keep factual business info and working functionality intact, protect sensitive data (no metadata in published images), and avoid unnecessary complexity.
+- Ask the user only about brand-taste calls that can't be inferred, missing business info, costs, destructive actions, or outward-facing consequences (merges to `main`, deploys, external accounts). Decide everything else yourself and record it in the matching doc.
+
+## Development workflow (TDD)
+
+Behavior changes (features, fixes, templates, scripts, build config) are test-first; the `tdd` skill and `.claude/rules/testing.md` cover how. In order:
+
+1. State acceptance criteria before coding (in the task or the matching `docs/` entry).
+2. Write Playwright tests for the externally observable behavior (rendered output, roles, requests), not implementation details.
+3. **Red:** run them and confirm they fail for the expected reason, not a typo or setup error.
+4. **Green:** write the minimum implementation that passes.
+5. **Refactor** with the tests still green.
+6. Run the full `npm run check`.
+7. For UI changes, run `/verify`.
+
+Rules:
+
+- Never weaken, delete or skip a legitimate test to get green. Only a test that is wrong may change, and say why. Investigate unexpected failures before moving on.
+- Passing tests don't replace visual, accessibility, security or performance verification. Check those separately.
+- Exceptions, stated in the report: docs-only changes, exploratory spikes (discard the spike, then redo it test-first), and pure visual styling with no testable behavior (verify with `/verify` instead).
+- Completion reports show the cycle: the failing test and why it failed, then the passing run, and the refactor if any. If a step was skipped, say so.
 
 ## Commands
 
-- `npm run check`: everything CI runs (lint + tests). Run before saying work is done.
-- `npm run lint`: Prettier check, ESLint, Stylelint, html-validate. `npm run format` fixes formatting.
-- `npm test`: Playwright e2e + axe accessibility tests (desktop-chromium, mobile-webkit). Starts its own server on :4173.
-- `npm run serve`: local server at http://localhost:4173.
-- `npm run build`: copies only public site files into `_site/` (an allowlist in `scripts/build.mjs`). This is what gets deployed.
+- `npm run check`: everything CI runs (lint + tests). Run before saying work is done. For Markdown-only changes, `npm run lint` is enough (Prettier also checks `docs/*.md`).
+- `npm run lint`: Prettier check, ESLint, Stylelint, then a build and html-validate on `_site/**/*.html`. `npm run format` fixes formatting.
+- `npm test`: Playwright e2e + axe accessibility tests (desktop-chromium, mobile-webkit). Builds, then serves `_site/` on :4173 (or reuses a server already there).
+- `npm run serve`: Eleventy dev server with live reload at http://localhost:4173.
+- `npm run build`: Eleventy builds `src/` into `_site/`. This is what gets deployed, and only what is in `src/` (plus `CNAME`) ships.
 - `/verify`: checks + screenshots at 3 widths. Use it for any visual change.
 - Live asset check: `curl -sI https://beautyofgreyy.com/<path>`. Look at `Content-Length` as well as the status code.
+- Remote state (`gh` is authenticated): `gh run list --limit 10` for workflow runs, and `gh api repos/joshua-algee/beautyofgreyy/pages` for Pages source, domain and HTTPS.
 
 An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited file and lints it. Fix any errors it reports before moving on.
 
 ## Architecture
 
-- Pages: `index`, `about`, `pricing`, `commercial`, `portfolio`, `booking`, `thank-you` (`.html`, at the repo root). There are no templates, so nav and footer are duplicated per page. Scoped rules in `.claude/rules/` load automatically when you touch HTML, CSS or tests.
-- `style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are CSS `background-image`s (`images/...`).
-- `script.js` (`defer`, guarded per feature): the mobile nav toggle, and the booking form (POSTs to Formspree via `fetch`, then redirects to `thank-you.html` or shows an error in `#form-status`).
+- `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js` and the root `CNAME`; registers the `photo` shortcode. `npm run build` empties `_site/` first.
+- Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for the sub-hero pages); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
+- `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` from the `{% photo "file.jpg", "alt", "preset" %}` shortcode (`config/photos.js`, masters in `src/images/`, output in `_site/img/`); see `docs/photos.md`.
+- Booking links: never hardcode `booking.html`. Use `{{ booking.attrs | safe }}` for general CTAs and `{{ booking.attrsFor({ type: "Commercial" }) | safe }}` for service-specific ones. Config, Formspree endpoint and live-delivery status: `docs/booking.md` and roadmap T14.
+- `src/script.js` (`defer`, guarded per feature): the mobile nav toggle and the booking form (query-string prefill, Formspree POST, status in `#form-status`; details in `docs/booking.md`).
 - Tests: `tests/*.spec.js`, with the page inventory in `tests/pages.js`.
 - CI/CD: `.github/workflows/ci.yml` runs on PRs and on pushes to `redesign`. `deploy.yml` runs on pushes to `main`: CI, then build, then GitHub Pages. Never edit `CNAME`.
+  - Pages source was verified as GitHub Actions (`build_type: workflow`) on 2026-11-26, but `deploy.yml` has never run. Re-check with `gh api` right before the first merge of `redesign` → `main`. A legacy branch deploy would publish every repo file. That first merge, right after Phase 1 (roadmap T2b), is pre-approved; every later merge needs fresh approval.
 
-## Known issues (tracked as `test.fixme`)
+## Gotchas
 
-- Every `.jpg` is a 0-byte placeholder, so photos render empty. Add real photos at the same paths.
-- `booking.html` form `action` still uses the `YOUR_FORM_ID` Formspree placeholder.
+- Fresh clone: `npm ci && npx playwright install chromium webkit` before `npm test`.
+- Reads of `node_modules/`, `package-lock.json`, `_site/` and `playwright-report/` are denied (token savings), so `find .` from the root fails. Use Glob/Grep, or `find . -path ./node_modules -prune -o ...`.
+- For test failures, read `test-results/**/error-context.md`. The HTML report never auto-opens.
+- Comparing against an older commit: `git archive <sha> | tar -x -C <scratch>/old`, then diff HTML after stripping leading whitespace and blank lines (Eleventy collapses multi-line tags and escapes `'` as `&#39;`). For visuals, serve both builds and byte-compare full-page Playwright PNGs; identical bytes mean no visual change.
+- Prettier doesn't format `.njk` and the edit hook doesn't lint it; template mistakes surface in `npm run lint:html` (validates the built output).
+- Eleventy reports `page.url` as `/` for `permalink: /index.html`. Match pages by `page.filePathStem` (`/index`, `/about`) instead.
+- Eleventy docs: the Context7 ID is `/11ty/docs`. Eleventy 4 is being renamed "Build Awesome" and is still alpha, so stay on 3.x (see `docs/architecture.md`).
+- `/verify` (playwright-cli) leaves an untracked `.playwright-cli/` folder that makes `prettier --check .` fail. Delete it afterwards.
+- Stop the dev server by PID (`netstat -ano | grep :4173`, then `taskkill //F //PID <pid>`). Never `taskkill node.exe`, because that hits unrelated processes and is blocked.
+- There's no Python on this machine. Use a small `node` script (kept in the scratchpad) for bulk edits. In `sed` replacements `\d` gets mangled, so use `[0-9]`. ESLint's `no-control-regex` rejects `\x00` in regexes, so use string `includes`.
+- To inspect or test build output without touching `_site/`, run Eleventy directly into a scratch dir: `BOOKING_URL=... node node_modules/@11ty/eleventy/cmd.cjs --output=<dir> --quiet` (see `tests/booking-config.spec.js`; avoid `npx`/`shell: true`, which triggers a Node deprecation warning). Before/after parity check: `git stash -u`, build to `<dir>/old`, `git stash pop`, build to `<dir>/new`, `diff -r`.
+- `src/_data/` config follows one pattern: pure resolver in `config/*.js` (throws on invalid values, unit-tested), thin `src/_data/<name>.js` that applies an env override over `site.json`. A `.js` and `.json` data file with the same name collide.
+- For manual screenshots, Playwright's server exits after tests: start `npx http-server _site -p 4173 -c-1 --silent` yourself, then stop it by PID (see above).
+
+## Known issues
+
+- Every master `.jpg` in `src/images/` is a 0-byte placeholder, so the build substitutes generated `PLACEHOLDER` images. Add real photos at the same paths (`docs/photos.md`). (`test.fixme` in `smoke.spec.js`)
 - There's no favicon, `robots.txt`, `sitemap.xml`, Open Graph tags, structured data or 404 page yet.
 
-## Decisions pending (ask first)
+## Project docs
 
-- Whether to move to Eleventy (layouts for nav/footer, `eleventy-img` for AVIF/WebP + `srcset`). Don't start this migration without approval.
+- `docs/booking.md` covers the booking system: CTA and prefill config, Formspree, how the client receives inquiries, and the manual live-delivery test.
+- `docs/architecture.md` covers technical decisions and their rationale (the Eleventy migration is approved). `docs/roadmap.md` has the phased tasks (`T#`) and the open user decisions (`D#`). `docs/audit.md` is a dated baseline (2026-11-26). Write a new dated audit rather than rewriting it. Product and design decisions go in `docs/brief.md` once T3 creates it.
+- When a decision is made, record it with its rationale in the matching doc. Remove it from the roadmap's open decisions, and delete any instruction it makes obsolete, here or in `.claude/`.
+- Update docs in the same change as the code they describe. When a task lands, tick it off in the roadmap and update the Architecture and Commands sections above.
+- Keep this file to durable instructions. Link to docs; don't copy or `@`-import them.
+- Before finishing a task, record any discovery that would save a future session from re-investigating: a gotcha goes here, design detail goes in `docs/`.
