@@ -20,7 +20,7 @@ heading: "Commercial Photography"
         small businesses, or brands seeking high-quality product imagery.
       </p>
 
-      <a href="booking.html" class="button">
+      <a {{ booking.attrs | safe }} class="button">
         Request a Commercial Shoot
       </a>
     </div>
@@ -147,7 +147,7 @@ heading: "Commercial Photography"
     figure out the right session for your project.
   </p>
 
-  <a href="booking.html" class="button button-light">
+  <a {{ booking.attrs | safe }} class="button button-light">
     Book Commercial Photography
   </a>
 </section>

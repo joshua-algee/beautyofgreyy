@@ -19,7 +19,7 @@ permalink: /index.html
       your world.
     </p>
 
-    <a href="booking.html" class="button button-light"> Book a Session </a>
+    <a {{ booking.attrs | safe }} class="button button-light"> Book a Session </a>
   </div>
 </header>
 
@@ -59,7 +59,7 @@ permalink: /index.html
         <div class="button-row">
           <a href="about.html" class="button"> More About Me </a>
 
-          <a href="booking.html" class="text-link"> Book a session → </a>
+          <a {{ booking.attrs | safe }} class="text-link"> Book a session → </a>
         </div>
       </div>
     </div>
@@ -141,6 +141,6 @@ permalink: /index.html
       Tell me what you have in mind and we'll start planning your session.
     </p>
 
-    <a href="booking.html" class="button button-light"> Book Now </a>
+    <a {{ booking.attrs | safe }} class="button button-light"> Book Now </a>
   </section>
 </main>

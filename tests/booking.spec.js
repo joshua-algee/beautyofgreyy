@@ -71,3 +71,18 @@ test.fixme("form posts to a real Formspree form ID", async ({ page }) => {
     /YOUR_FORM_ID/,
   );
 });
+
+test("Book Now is keyboard reachable from any page and opens the booking form", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "keyboard focus order is a desktop interaction");
+  await page.goto("/index.html");
+  const cta = page
+    .getByRole("navigation")
+    .getByRole("link", { name: "Book Now" });
+  await cta.focus();
+  await expect(cta).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/booking\.html$/);
+});

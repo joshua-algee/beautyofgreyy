@@ -73,6 +73,7 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 **Objective:** a short form that works and actually reaches Miranda.
 **Depends on:** the Formspree ID (Phase 0); T11 for prefill links.
 
+- [x] **T14a Booking destination (done 2026-12-15).** Every booking CTA reads one config: `bookingUrl` in `src/_data/site.json` (or the `BOOKING_URL` env var). Empty → the on-site `booking.html` form (the only destination the docs name; no external provider has been chosen). A real absolute `https://` URL → every CTA links there with `rel="external noopener noreferrer"` (same tab). Anything else fails the build (`config/booking.js`). To switch providers, set `bookingUrl`; nothing else changes. Tested offline; no live external destination exists yet to verify. A future headless-WordPress source only needs to feed that same value.
 - [ ] **T14 Booking form.** Real form ID from `site.json`; `_gotcha` honeypot; `_subject`; optional `type="email"` field (approved 2026-11-26, so Miranda can reply by email to people who prefer it; not required, to keep the form short); prefill shoot type/package from the query string; clearer required-field legend; privacy note naming Formspree; Formspree error messages surfaced in `#form-status`. Flip the `fixme` Formspree test. Tests cover prefill, the honeypot, and error display (Formspree always mocked).
 
 **Verify:** Playwright plus **one real submission by the user** on the deployed site, received in Miranda's inbox.

@@ -20,7 +20,7 @@ Not adopted: Eleventy 4 / "Build Awesome" (alpha as of 2026-11; upgrade later as
 eleventy.config.js        # ESM; input src, output _site; plugins, passthrough, filters
 src/
   _data/
-    site.json             # name, url, photographer, tagline, formspree id, social/contact (only real values)
+    site.json             # name, url, photographer, tagline, formspree id, `bookingUrl` (optional external booking destination, validated by `config/booking.js`), social/contact (only real values)
     pricing.json          # ALL prices, package contents, turnaround, travel-fee text (portrait + commercial)
     nav.json              # nav items (label, url, key); "Book Now" flagged as CTA
   _includes/

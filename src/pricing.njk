@@ -34,7 +34,7 @@ heading: "Pricing"
         <li>Styling assistance</li>
       </ul>
 
-      <a href="booking.html" class="button"> Book 1 Hour </a>
+      <a {{ booking.attrs | safe }} class="button"> Book 1 Hour </a>
     </article>
 
     <article class="pricing-card">
@@ -52,7 +52,7 @@ heading: "Pricing"
         <li>Styling assistance</li>
       </ul>
 
-      <a href="booking.html" class="button"> Book 30 Minutes </a>
+      <a {{ booking.attrs | safe }} class="button"> Book 30 Minutes </a>
     </article>
   </div>
 
