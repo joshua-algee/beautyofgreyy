@@ -10,7 +10,7 @@ const IMAGE_DIR = "src/images";
 
 // Recommended master size [w, h] and placeholder tone for each photo slot.
 export const MASTERS = {
-  "hero.jpg": { size: [2400, 1600], tone: "#4f4842" },
+  "hero.jpg": { size: [2000, 2500], tone: "#4f4842" },
   "about/miranda.jpg": { size: [1600, 2000], tone: "#8a7d72" },
   "portrait.jpg": { size: [2000, 1600], tone: "#766c64" },
   "commercial.jpg": { size: [2000, 1600], tone: "#5d5650" },
@@ -26,17 +26,12 @@ export const MASTERS = {
 const PRESETS = {
   hero: {
     widths: [640, 1024, 1600, 2400],
-    sizes: "100vw",
-    priority: true,
-  },
-  banner: {
-    widths: [640, 1024, 1600, 2400],
-    sizes: "100vw",
+    sizes: "(width <= 800px) 100vw, 58vw",
     priority: true,
   },
   about: {
     widths: [480, 800, 1200],
-    sizes: "(width <= 800px) 100vw, 40vw",
+    sizes: "(width <= 950px) 100vw, 45vw",
   },
   card: {
     widths: [480, 800, 1200, 1600],
@@ -44,7 +39,7 @@ const PRESETS = {
   },
   tile: {
     widths: [480, 800, 1200],
-    sizes: "(width <= 800px) 100vw, 33vw",
+    sizes: "(width <= 800px) 100vw, 40vw",
   },
   gallery: {
     widths: [480, 800, 1200, 1600],

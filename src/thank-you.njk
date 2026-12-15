@@ -5,17 +5,13 @@ noindex: true
 permalink: /thank-you.html
 footer: false
 ---
-<header class="thank-you-hero">
-  {% photo "hero.jpg", "", "banner" %}
-
+<header class="page-header">
   {% include "partials/nav.njk" %}
+</header>
 
+<main id="main" class="thank-you">
   <div class="thank-you-content">
-    <p class="eyebrow">Beautyofgreyy Photography</p>
-
-    <div class="thank-you-icon">✓</div>
-
-    <h1>Thank you!</h1>
+    <h1>Thank you.</h1>
 
     <p class="thank-you-message">
       Your photography request has been sent successfully. I'll review your
@@ -27,10 +23,14 @@ footer: false
       receive a response.
     </p>
 
-    <div class="thank-you-buttons">
-      <a href="index.html" class="button button-light"> Return Home </a>
+    <div class="button-row">
+      <a href="index.html" class="button"> Return home </a>
 
-      <a href="portfolio.html" class="thank-you-link"> View Portfolio → </a>
+      <a href="portfolio.html" class="text-link"> View portfolio </a>
+    </div>
+
+    <div class="tonal-scale" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
     </div>
   </div>
-</header>
+</main>

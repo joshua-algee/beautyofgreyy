@@ -7,14 +7,12 @@ eyebrow: "Beautyofgreyy Photography"
 heading: "About"
 ---
 <section class="section">
-  <div class="about-layout">
-    <div class="about-photo">
+  <div class="split">
+    <div class="split-photo portrait-frame">
       {% photo "about/miranda.jpg", "Portrait of Miranda Grey Yax", "about" %}
     </div>
 
-    <div class="about-copy">
-      <p class="section-label">About Me</p>
-
+    <div class="prose">
       <h2>Hi, I'm Miranda Grey Yax.</h2>
 
       <p>
@@ -39,13 +37,9 @@ heading: "About"
 
 <section class="section section-alt">
   <div class="story-section">
-    <div>
-      <p class="section-label">The Meaning Behind the Name</p>
+    <h2>Why Beautyofgreyy?</h2>
 
-      <h2>Why Beautyofgreyy?</h2>
-    </div>
-
-    <div class="story-copy">
+    <div class="prose">
       <p>
         The name <strong>Beautyofgreyy</strong> is deeply tied to who I
         am. "Grey" is my middle name, and the second "Y" is a nod to my
@@ -68,8 +62,6 @@ heading: "About"
 
 <section class="section">
   <div class="section-heading">
-    <p class="section-label">Your Session</p>
-
     <h2>What to expect</h2>
 
     <p class="section-intro">
@@ -79,9 +71,9 @@ heading: "About"
     </p>
   </div>
 
-  <div class="expect-grid">
-    <div class="expect-card">
-      <span class="expect-number"> 01 </span>
+  <ol class="expect-grid">
+    <li class="expect-step">
+      <span class="step-number" aria-hidden="true">1</span>
 
       <h3>Planning the vibe</h3>
 
@@ -90,10 +82,10 @@ heading: "About"
         session, outfits, colors, and inspiration. Pinterest boards and
         reference photos are always welcome.
       </p>
-    </div>
+    </li>
 
-    <div class="expect-card">
-      <span class="expect-number"> 02 </span>
+    <li class="expect-step">
+      <span class="step-number" aria-hidden="true">2</span>
 
       <h3>Choosing a location</h3>
 
@@ -102,10 +94,10 @@ heading: "About"
         shoot, whether you're looking for something natural, urban,
         creative, casual, or polished.
       </p>
-    </div>
+    </li>
 
-    <div class="expect-card">
-      <span class="expect-number"> 03 </span>
+    <li class="expect-step">
+      <span class="step-number" aria-hidden="true">3</span>
 
       <h3>During the shoot</h3>
 
@@ -114,14 +106,14 @@ heading: "About"
         camera. I'll help guide posing, movement, placement, and small
         adjustments throughout the session.
       </p>
-    </div>
-  </div>
+    </li>
+  </ol>
 </section>
 
 <section class="cta-section">
-  <p class="section-label">Let's Create</p>
+  <div class="cta-inner">
+    <h2>Ready to plan your session?</h2>
 
-  <h2>Ready to plan your session?</h2>
-
-  <a {{ booking.attrs | safe }} class="button button-light"> Book a Session </a>
+    <a {{ booking.attrs | safe }} class="button button-light"> Book a session </a>
+  </div>
 </section>

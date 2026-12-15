@@ -44,7 +44,7 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 ## Architecture
 
 - `eleventy.config.js`: input `src/`, output `_site/`, passthrough for `style.css`, `script.js` and the root `CNAME`; registers the `photo` shortcode. `npm run build` empties `_site/` first.
-- Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for the sub-hero pages); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
+- Pages: `src/{index,about,pricing,commercial,portfolio,booking,thank-you}.njk`, each with `permalink: /<name>.html`. Layouts are in `src/_includes/layouts/` (`base.njk`, `page.njk` for inner pages with a typographic header); nav and footer are partials in `src/_includes/partials/`. Scoped rules in `.claude/rules/` load automatically when you touch templates, CSS or tests.
 - `src/style.css`: the only stylesheet. Tokens are on `:root`. Breakpoints are at 950/800/600px near the end. Photos are `<img class="photo">` from the `{% photo "file.jpg", "alt", "preset" %}` shortcode (`config/photos.js`, masters in `src/images/`, output in `_site/img/`); see `docs/photos.md`.
 - Booking links: never hardcode `booking.html`. Use `{{ booking.attrs | safe }}` for general CTAs and `{{ booking.attrsFor({ type: "Commercial" }) | safe }}` for service-specific ones. Config, Formspree endpoint and live-delivery status: `docs/booking.md` and roadmap T14.
 - `src/script.js` (`defer`, guarded per feature): the mobile nav toggle and the booking form (query-string prefill, Formspree POST, status in `#form-status`; details in `docs/booking.md`).
@@ -66,7 +66,13 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - There's no Python on this machine. Use a small `node` script (kept in the scratchpad) for bulk edits. In `sed` replacements `\d` gets mangled, so use `[0-9]`. ESLint's `no-control-regex` rejects `\x00` in regexes, so use string `includes`.
 - To inspect or test build output without touching `_site/`, run Eleventy directly into a scratch dir: `BOOKING_URL=... node node_modules/@11ty/eleventy/cmd.cjs --output=<dir> --quiet` (see `tests/booking-config.spec.js`; avoid `npx`/`shell: true`, which triggers a Node deprecation warning). Before/after parity check: `git stash -u`, build to `<dir>/old`, `git stash pop`, build to `<dir>/new`, `diff -r`.
 - `src/_data/` config follows one pattern: pure resolver in `config/*.js` (throws on invalid values, unit-tested), thin `src/_data/<name>.js` that applies an env override over `site.json`. A `.js` and `.json` data file with the same name collide.
-- For manual screenshots, Playwright's server exits after tests: start `npx http-server _site -p 4173 -c-1 --silent` yourself, then stop it by PID (see above).
+- For manual screenshots, Playwright's server exits after tests: start `npx http-server _site -p 4173 -c-1 --silent` yourself, then stop it by PID (see above). Put the screenshot script in the repo root, because `import "playwright"` fails from the scratchpad, and delete it afterwards. Full-page shots of lazy images come out blank, so set `img.loading = "eager"` first.
+- Playwright `mobile-webkit` follows Safari's default of Tab skipping links, so keyboard tests can't rely on Tab reaching a link there. Assert tab order in Chromium and use `.focus()` in WebKit (see `tests/keyboard.spec.js`).
+- ESLint treats `tests/*.js` as Node code, so `window` and `getComputedStyle` are undefined inside `page.evaluate` callbacks. Use `el.ownerDocument.defaultView.getComputedStyle(el)`.
+- html-validate's `unique-landmark` rule requires every `<nav>` to have an `aria-label`, because the footer nav is a second one. Give any new landmark its own label.
+
+- Probing live Formspree: an empty POST returns 400 JSON and sends no email. A POST with `_gotcha` filled returns 200 but skips delivery, so it proves nothing about activation. Only a real submission shows delivery. Send one labelled "TEST", from the real origin (`-H "Origin: https://beautyofgreyy.com"`), and log it in `docs/booking.md`.
+- The generic "Something went wrong…" form error means a network failure or a response with no JSON `errors` array. Formspree validation errors show as "Please check your details: …". Read the Network tab for the real status.
 
 ## Known issues
 
@@ -76,6 +82,7 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 ## Project docs
 
 - `docs/booking.md` covers the booking system: CTA and prefill config, Formspree, how the client receives inquiries, and the manual live-delivery test.
+- `docs/design.md` is the current creative direction: tokens, type, layout rules and what to avoid. Read it before visual work.
 - `docs/architecture.md` covers technical decisions and their rationale (the Eleventy migration is approved). `docs/roadmap.md` has the phased tasks (`T#`) and the open user decisions (`D#`). `docs/audit.md` is a dated baseline (2026-11-26). Write a new dated audit rather than rewriting it. Product and design decisions go in `docs/brief.md` once T3 creates it.
 - When a decision is made, record it with its rationale in the matching doc. Remove it from the roadmap's open decisions, and delete any instruction it makes obsolete, here or in `.claude/`.
 - Update docs in the same change as the code they describe. When a task lands, tick it off in the roadmap and update the Architecture and Commands sections above.

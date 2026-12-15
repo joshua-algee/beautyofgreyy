@@ -15,18 +15,18 @@ AVIF q55, WebP q75, JPEG q80 (mozjpeg), at 480 to 2400 px wide depending on the 
 
 ## Photos to provide
 
-| File (in `src/images/`)    | Master size | Ratio | Where it appears                        |
-| -------------------------- | ----------- | ----- | --------------------------------------- |
-| `hero.jpg`                 | 2400×1600   | 3:2   | Home hero, every page banner, thank-you |
-| `about/miranda.jpg`        | 1600×2000   | 4:5   | Home about preview, About page          |
-| `portrait.jpg`             | 2000×1600   | 5:4   | Home "Portrait Photography" card        |
-| `commercial.jpg`           | 2000×1600   | 5:4   | Home "Commercial Photography" card      |
-| `portfolio/portraits.jpg`  | 2000×2000   | 1:1   | Portfolio card and home mini-gallery    |
-| `portfolio/couples.jpg`    | 2000×2000   | 1:1   | Portfolio card                          |
-| `portfolio/lifestyle.jpg`  | 2000×2000   | 1:1   | Portfolio card                          |
-| `portfolio/graduation.jpg` | 2000×2000   | 1:1   | Portfolio card and home mini-gallery    |
-| `portfolio/creative.jpg`   | 2000×2000   | 1:1   | Portfolio card and home mini-gallery    |
-| `portfolio/events.jpg`     | 2000×2000   | 1:1   | Portfolio card                          |
+| File (in `src/images/`)    | Master size | Ratio | Where it appears                                      |
+| -------------------------- | ----------- | ----- | ----------------------------------------------------- |
+| `hero.jpg`                 | 2000×2500   | 4:5   | Home hero, beside the headline (portrait orientation) |
+| `about/miranda.jpg`        | 1600×2000   | 4:5   | Home about preview, About page                        |
+| `portrait.jpg`             | 2000×1600   | 5:4   | Home "Portrait Photography" card                      |
+| `commercial.jpg`           | 2000×1600   | 5:4   | Home "Commercial Photography" card                    |
+| `portfolio/portraits.jpg`  | 2000×2000   | 1:1   | Portfolio card and home mini-gallery                  |
+| `portfolio/couples.jpg`    | 2000×2000   | 1:1   | Portfolio card                                        |
+| `portfolio/lifestyle.jpg`  | 2000×2000   | 1:1   | Portfolio card                                        |
+| `portfolio/graduation.jpg` | 2000×2000   | 1:1   | Portfolio card and home mini-gallery                  |
+| `portfolio/creative.jpg`   | 2000×2000   | 1:1   | Portfolio card and home mini-gallery                  |
+| `portfolio/events.jpg`     | 2000×2000   | 1:1   | Portfolio card                                        |
 
 Larger masters are fine; smaller ones are never upscaled.
 

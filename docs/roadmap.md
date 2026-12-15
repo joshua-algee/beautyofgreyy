@@ -41,7 +41,7 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 **Objective:** the tokens, components and image pipeline that every redesigned page is built from.
 **Depends on:** T1–T2, T4.
 
-- [ ] **T5 Tokens + base styles.** Colour (tonal scale), type scale, spacing and radius tokens; self-hosted WOFF2 fonts (≤2 families, preload the display face, `font-display: swap`); global `:focus-visible`; a skip link; `prefers-reduced-motion`. Replace raw px spacing with tokens. Consider a Stylelint rule that bans raw hex outside `:root`.
+- [ ] **T5 Tokens + base styles.** Partly done 2026-12-15 in the design pass ([design.md](design.md)): colour and type tokens, a global `:focus-visible`, a skip link and `prefers-reduced-motion`. Still open: self-hosted WOFF2 fonts (system stacks for now) and a spacing/radius token sweep. Original spec: Colour (tonal scale), type scale, spacing and radius tokens; self-hosted WOFF2 fonts (≤2 families, preload the display face, `font-display: swap`); global `:focus-visible`; a skip link; `prefers-reduced-motion`. Replace raw px spacing with tokens. Consider a Stylelint rule that bans raw hex outside `:root`.
 - [x] **T6 Image pipeline.** Done 2026-12-15 (see [photos.md](photos.md)): `{% photo %}` shortcode in `config/photos.js`, photos are `<img>` in the existing boxes, `src/images` is no longer published, build-time labelled SVG placeholders, `<img>`/metadata/masters-404 tests. The design-driven parts (final `sizes` and aspect ratios) get revisited with the redesign. Original spec: `eleventyImageTransformPlugin` (AVIF/WebP/JPEG, widths, lazy loading by default, eager + `fetchpriority` for the hero), a `picture` macro with required `alt`, and photos moved from CSS backgrounds to `<img>`. Then drop the `src/images` passthrough in `eleventy.config.js` so only processed output ships. Until real photos arrive, generate clearly labelled tonal placeholder JPEGs at realistic sizes (a sharp script), so layout and LCP can actually be tested. Replace the CSS-`url()` smoke test with an `<img>` test (alt present, width/height set, non-empty) and add a test that no image in `_site` (any format) carries EXIF/XMP/IPTC metadata.
 - [ ] **T7 Components.** Nunjucks macros for button, section/heading, CTA band, price card, process step, form field and gallery grid. Add a `noindex` component page (excluded from the sitemap) for visual review.
 
@@ -53,7 +53,7 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 **Depends on:** Phase 3. Real photos make review far more meaningful (Phase 5 can interleave).
 **Acceptance per page:** `/verify` at 390/768/1440 with no overflow; axe clean; one `h1`; every CTA path reaches booking; copy follows the brand voice; facts come from `_data`.
 
-- [ ] **T8 Global chrome:** nav (accessible toggle: label state, Escape, focus), footer (contact and social from `site.json`, only the real values), logo mark.
+- [ ] **T8 Global chrome:** 2026-12-15: Escape closes the menu and returns focus, the nav is labelled, and the footer has links and the tagline. Still open: logo mark, contact/social links (no real values yet). Original spec: nav (accessible toggle: label state, Escape, focus), footer (contact and social from `site.json`, only the real values), logo mark.
 - [ ] **T9 Home:** hero, short intro (no duplicated About copy), two service paths with starting prices, featured work linking to galleries, CTA.
 - [ ] **T10 Portfolio:** `gallery` collection, index page, and category pages (`/portfolio/<category>.html`), with large single-column or masonry-style images and no lightbox library. Add a `<dialog>` viewer only if the user wants one.
 - [ ] **T11 Sessions (pricing) + Commercial:** price cards and package tables from `pricing.json`; CTAs link to `booking.html?type=…&package=…`. (Booking-side `type` prefill already exists, see T14; T11 still owes the CTA links and any `package` field.)
@@ -100,8 +100,8 @@ Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversat
 
 Only brand-taste calls stay here. Claude decides UX and technical questions itself and records each one in the matching doc.
 
-| #   | Decision                            | Recommendation | Needed by |
-| --- | ----------------------------------- | -------------- | --------- |
-| D3  | Creative direction and type pairing | Choose from T4 | T5        |
+| #   | Decision                            | Recommendation                                                                  | Needed by |
+| --- | ----------------------------------- | ------------------------------------------------------------------------------- | --------- |
+| D3  | Creative direction and type pairing | Confirm or revise the direction implemented 2026-12-15 ([design.md](design.md)) | T5        |
 
 Resolved 2026-11-26: D1 keep `.html` URLs and D7 deploy after Phase 1 (both in [architecture.md](architecture.md)), D4 optional email (T14), D5 analytics deferred (T17). D2 (nav label "Pricing" → "Sessions") and D6 (gallery lightbox) are delegated to Claude in T3 and T10.

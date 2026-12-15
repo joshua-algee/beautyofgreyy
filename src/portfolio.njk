@@ -8,9 +8,7 @@ heading: "Portfolio"
 ---
 <section class="section">
   <div class="section-heading">
-    <p class="section-label">Portfolio</p>
-
-    <h2>Recent Work</h2>
+    <h2>Recent work</h2>
 
     <p class="section-intro">
       A collection of portraits, milestones, relationships, and creative
@@ -19,54 +17,54 @@ heading: "Portfolio"
   </div>
 
   <div class="portfolio-grid">
-    <article class="portfolio-card">
-      {% photo "portfolio/portraits.jpg", "", "gallery" %}
-      <div class="portfolio-overlay">
-        <span>Portraits</span>
+    <figure class="frame">
+      <div class="frame-photo">
+        {% photo "portfolio/portraits.jpg", "", "gallery" %}
       </div>
-    </article>
+      <figcaption>Portraits</figcaption>
+    </figure>
 
-    <article class="portfolio-card">
-      {% photo "portfolio/couples.jpg", "", "gallery" %}
-      <div class="portfolio-overlay">
-        <span>Couples</span>
+    <figure class="frame">
+      <div class="frame-photo">
+        {% photo "portfolio/couples.jpg", "", "gallery" %}
       </div>
-    </article>
+      <figcaption>Couples</figcaption>
+    </figure>
 
-    <article class="portfolio-card">
-      {% photo "portfolio/lifestyle.jpg", "", "gallery" %}
-      <div class="portfolio-overlay">
-        <span>Lifestyle</span>
+    <figure class="frame">
+      <div class="frame-photo">
+        {% photo "portfolio/lifestyle.jpg", "", "gallery" %}
       </div>
-    </article>
+      <figcaption>Lifestyle</figcaption>
+    </figure>
 
-    <article class="portfolio-card">
-      {% photo "portfolio/graduation.jpg", "", "gallery" %}
-      <div class="portfolio-overlay">
-        <span>Graduation</span>
+    <figure class="frame">
+      <div class="frame-photo">
+        {% photo "portfolio/graduation.jpg", "", "gallery" %}
       </div>
-    </article>
+      <figcaption>Graduation</figcaption>
+    </figure>
 
-    <article class="portfolio-card">
-      {% photo "portfolio/creative.jpg", "", "gallery" %}
-      <div class="portfolio-overlay">
-        <span>Creative</span>
+    <figure class="frame">
+      <div class="frame-photo">
+        {% photo "portfolio/creative.jpg", "", "gallery" %}
       </div>
-    </article>
+      <figcaption>Creative</figcaption>
+    </figure>
 
-    <article class="portfolio-card">
-      {% photo "portfolio/events.jpg", "", "gallery" %}
-      <div class="portfolio-overlay">
-        <span>Events</span>
+    <figure class="frame">
+      <div class="frame-photo">
+        {% photo "portfolio/events.jpg", "", "gallery" %}
       </div>
-    </article>
+      <figcaption>Events</figcaption>
+    </figure>
   </div>
 </section>
 
 <section class="cta-section">
-  <p class="section-label">Your Photos Could Be Next</p>
+  <div class="cta-inner">
+    <h2>Have an idea for a shoot?</h2>
 
-  <h2>Have an idea for a shoot?</h2>
-
-  <a {{ booking.attrs | safe }} class="button button-light"> Let's Plan It </a>
+    <a {{ booking.attrs | safe }} class="button button-light"> Let's plan it </a>
+  </div>
 </section>

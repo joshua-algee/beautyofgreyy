@@ -14,6 +14,18 @@ if (navToggle && navLinks) {
     navToggle.textContent = isOpen ? "✕" : "☰";
   });
 
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !navLinks.classList.contains("open")) return;
+
+    navLinks.classList.remove("open");
+
+    navToggle.setAttribute("aria-expanded", "false");
+
+    navToggle.textContent = "☰";
+
+    navToggle.focus();
+  });
+
   const links = navLinks.querySelectorAll("a");
 
   links.forEach((link) => {

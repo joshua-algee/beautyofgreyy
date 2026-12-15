@@ -25,7 +25,7 @@ src/
     nav.json              # nav items (label, url, key); "Book Now" flagged as CTA
   _includes/
     layouts/base.njk      # <head>, skip link, nav, footer, script
-    layouts/page.njk      # extends base; sub-hero (eyebrow + h1)
+    layouts/page.njk      # extends base; page header (eyebrow + h1)
     partials/nav.njk, footer.njk, seo.njk (meta, canonical, OG, JSON-LD), cta.njk
     macros/ui.njk         # button, priceCard, processStep, field, picture, galleryGrid
   portfolio/
