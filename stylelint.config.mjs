@@ -4,8 +4,13 @@ export default {
   ignoreFiles: [
     "node_modules/**",
     "playwright-report/**",
+    "playwright-report-wp/**",
     "test-results/**",
+    "test-results-wp/**",
     "_site/**",
+    ".agents/**",
+    ".claude/skills/impeccable/**",
+    ".claude/skills/design-taste-frontend/**",
   ],
   rules: {
     "declaration-empty-line-before": null,

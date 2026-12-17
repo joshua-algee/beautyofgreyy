@@ -21,3 +21,9 @@ _site/
 wordpress/local.env
 playwright-report-wp/
 test-results-wp/
+
+# Vendored third-party skills (about 40 MB): reinstall from skills-lock.json,
+# which pins each source and commit. The .claude/skills entries are symlinks.
+.agents/
+.claude/skills/impeccable
+.claude/skills/design-taste-frontend

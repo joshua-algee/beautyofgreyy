@@ -5,3 +5,8 @@ _site/
 .cache/
 playwright-report-wp/
 test-results-wp/
+
+# Vendored third-party skills: not ours to reformat
+.agents/
+.claude/skills/impeccable/
+.claude/skills/design-taste-frontend/

@@ -3,7 +3,18 @@ import globals from "globals";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["playwright-report/", "test-results/", "_site/", ".cache/"]),
+  globalIgnores([
+    "playwright-report/",
+    "playwright-report-wp/",
+    "test-results/",
+    "test-results-wp/",
+    "_site/",
+    ".cache/",
+    // Vendored third-party skills (see .prettierignore).
+    ".agents/",
+    ".claude/skills/impeccable/",
+    ".claude/skills/design-taste-frontend/",
+  ]),
   {
     files: ["**/*.{js,mjs}"],
     extends: [js.configs.recommended],
