@@ -28,7 +28,7 @@ Each submission is emailed by Formspree to the address on the Formspree account 
 2. Submit with a real name, a phone number, an email you can read, a date and a short message labelled TEST. You should land on the thank-you page.
 3. Confirm the email arrives in Miranda's inbox (check spam; Formspree may ask her to confirm the form on first use), shows every field, and that Reply goes to the email you entered.
 4. Check the submission appears in the Formspree dashboard.
-5. Record the date here and tick T14 in the roadmap.
+5. Record the date here and tick T32 in the roadmap.
 
 ## Diagnosis log
 

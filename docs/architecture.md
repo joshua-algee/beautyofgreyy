@@ -76,7 +76,7 @@ The photographer manages all photography in WordPress; Eleventy, the image pipel
 - **Strict builds:** with `WORDPRESS_URL` set, any invalid or missing content fails the build; `SITE_ENV=production` requires it. Placeholders exist only for local work.
 - **Content-addressed caching:** originals keyed by sha256, outputs by eleventy-img's content+settings hash in `.cache/`, and only used files copied to `_site/img`.
 - **Local stack:** Docker Compose with pinned official images (WordPress 7.2 / PHP 8.4, MySQL 8.4 LTS, WP-CLI), chosen by the user over WordPress Playground for a production-like setup.
-- Not done yet: production WordPress hosting and automatic rebuild on publish (next milestone, roadmap T20).
+- Not done yet: production WordPress (self-hosted on the user's Dell OptiPlex, chosen 2026-12-17) and automatic rebuild on publish (roadmap Phases 1-2).
 
 ## Services switch: commercial photography off (2026-12-17, approved)
 
@@ -85,7 +85,7 @@ Miranda is not offering commercial photography yet. The user asked for a reversi
 - **One switch:** `services.commercial` in `src/_data/site.json` (`false`), overridable with `SITE_COMMERCIAL=true|false`; resolved by `config/services.js` (strict: anything but a boolean fails the build), exposed to templates as `services`.
 - **What it controls:** the nav and footer links, the home sessions row and meta description, the pricing-page promo band, and whether `commercial.njk` is written at all (`src/commercial.11tydata.js` computes `permalink: false`; the template stays). While off, the WordPress `commercial-service` page photo is not required (`buildSiteContent(content, { services })` in `config/cms.js`); the plugin, its slot and any uploaded photo are untouched.
 - **To switch back on:** set `"commercial": true`, build, and set the Commercial photo in WordPress. `tests/services.spec.js` builds the site both ways and checks the page, links and booking path return and every link resolves.
-- The live `/commercial.html` returns 404 after the next deploy (GitHub Pages has no redirects; a 404 page is roadmap T15).
+- The live `/commercial.html` returns 404 after the next deploy (GitHub Pages has no redirects; a 404 page is roadmap T21).
 
 ## Deployment
 

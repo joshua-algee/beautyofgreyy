@@ -74,7 +74,7 @@ Code: [`config/cms.js`](../config/cms.js) (config, fetch, validation, `buildSite
 
 ## Production requirements
 
-Checklist for the production host (roadmap T20):
+Checklist for the production host (roadmap T23 and T28; self-hosted on the user's OptiPlex):
 
 - **PHP:** 8.1 or newer with the `imagick` and `fileinfo` extensions, and `exif` is not needed. Without Imagick every upload is refused on purpose. The plugin no longer relies on `fileinfo` for safety, but WordPress still uses it to pick the right extension.
 - **ImageMagick policy** (`/etc/ImageMagick-*/policy.xml`): allow-list rather than block-list, as defence in depth beside the plugin's explicit decoders: `<policy domain="coder" rights="none" pattern="*"/>`, then `<policy domain="coder" rights="read|write" pattern="{JPEG,JPG,PNG,WEBP}"/>`, `<policy domain="delegate" rights="none" pattern="*"/>` and `<policy domain="path" rights="none" pattern="@*"/>`. After editing, check with `magick -list policy` and confirm an upload still produces JPEG, PNG and WebP sizes. The plugin cannot raise ImageMagick's own limits: Debian's default policy allows about 16,000 px per side and 128 MP, so on a stock Debian host raise `width`, `height` and `area` to 20KP and 110MP in the same file, or photos between those figures pass the plugin and then fail with "could not be read".
@@ -120,19 +120,19 @@ Integration tests check the actual stored original and every generated size. The
 
 Not implemented yet (out of scope). The integration is ready for it:
 
-1. Host WordPress over `https` (a cost decision; see roadmap).
+1. Host WordPress over `https` (self-hosted on the OptiPlex: roadmap T27-T28).
 2. Add the `WORDPRESS_URL` repository variable, and set `SITE_ENV: production` and `WORDPRESS_URL: ${{ vars.WORDPRESS_URL }}` on the deploy build step (proposed, not yet applied).
 3. On save of a gallery or page photo, have the plugin call GitHub's `repository_dispatch` with a fine-grained token stored in `wp-config.php`. Add that event as a `deploy.yml` trigger.
 4. Persist `.cache/` with `actions/cache` (key on `package-lock.json`) so CI only processes new photos.
 
-### How a publish will trigger a rebuild (design, not enabled)
+### How a publish will trigger a rebuild (first design, not enabled; the sender is open as roadmap D12)
 
 The site is static: WordPress never serves visitors, so a change only reaches the live site when `deploy.yml` runs again and rebuilds from the then-current WordPress content. The chain:
 
 1. Miranda clicks **Save** on a gallery or page photo (the plugin hooks `save_post` for those post types, ignoring autosaves and revisions).
 2. The plugin sends `POST https://api.github.com/repos/joshua-algee/beautyofgreyy/dispatches` with `{"event_type": "wordpress-content-changed"}` and a **fine-grained personal access token** limited to this one repository with only the permission needed to create dispatch events (Contents: read and write is what GitHub requires for this endpoint, so treat the token as sensitive). It lives in `wp-config.php` as a constant, never in the database, the repo or the admin UI.
 3. `deploy.yml` gains `repository_dispatch: types: [wordpress-content-changed]` next to its `push` trigger. A `repository_dispatch` run always uses the workflow file on the **default branch** (`main`), which is what we want for a production deploy.
-4. The workflow runs the same `check`, `build`, `deploy`, `smoke` chain. The build step sets `SITE_ENV: production` and `WORDPRESS_URL: ${{ vars.WORDPRESS_URL }}` so a missing or invalid content fails the build instead of publishing placeholders (D9).
+4. The workflow runs the same `check`, `build`, `deploy`, `smoke` chain. The build step sets `SITE_ENV: production` and `WORDPRESS_URL: ${{ vars.WORDPRESS_URL }}` so a missing or invalid content fails the build instead of publishing placeholders (roadmap T29).
 
 Design points to settle when this is built:
 

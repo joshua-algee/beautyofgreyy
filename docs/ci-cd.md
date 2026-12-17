@@ -37,7 +37,7 @@ Nothing was changed. Findings and suggestions, all for the owner to decide:
 | Deploy environment    | `github-pages`: only `main` may deploy; no required reviewers; admins can bypass.                                                          | Optionally add yourself as a required reviewer so each deploy needs a click. Cost: Dependabot merges would also wait for you.                                                |
 | Actions permissions   | All actions allowed; default `GITHUB_TOKEN` is read-only; Actions can't approve PRs; `sha_pinning_required: false`.                        | Now that every action is pinned, you could turn on "Require actions to be pinned to a full-length commit SHA" so an unpinned action can never be added. Needs your approval. |
 | Artifacts and logs    | Repository retention 90 days (the maximum). The Pages artifact expires after 1 day; the failure-only Playwright report is kept 14 days.    | Rollback never depends on an old artifact: revert on `main` and the deploy rebuilds.                                                                                         |
-| Secrets and variables | None at repository level.                                                                                                                  | `WORDPRESS_URL` will be the first variable (T20). It is not secret: the REST API is public by design.                                                                        |
+| Secrets and variables | None at repository level.                                                                                                                  | `WORDPRESS_URL` will be the first variable (T29). It is not secret: the REST API is public by design.                                                                        |
 | Merge options         | Merge commit, squash and rebase allowed; branches not auto-deleted.                                                                        | `redesign` is long-lived, so auto-delete would be wrong for it; leave as is.                                                                                                 |
 
 Not verified: fork-PR approval policy and the Pages "enforce HTTPS" certificate renewal beyond its 2027-02-01 expiry (GitHub renews it automatically).
@@ -50,7 +50,7 @@ Not verified: fork-PR approval policy and the Pages "enforce HTTPS" certificate 
 
 **Costs:** image pulls and container boot add minutes to every run (not measured here; measure before deciding), a slower and flakier loop than the 2.5-4.5 minute CI today, and a second stack to maintain in Actions (ports, volumes, memory). Almost every commit doesn't touch WordPress code, so most of those runs would verify nothing new.
 
-**Recommendation:** don't add it to `ci.yml` or to the required checks. Add a separate `wp-tests.yml` when production WordPress work starts (T20), triggered by `workflow_dispatch` and by pull requests that change `wordpress/**`, `config/cms*.js`, `scripts/wp.mjs` or `tests-wp/**`. Keep it **non-required**: a required check skipped by a path filter never reports, which leaves the PR stuck as "pending". Until then, keep running `npm run test:wp` locally after plugin or CMS-client changes, as CLAUDE.md says.
+**Recommendation:** don't add it to `ci.yml` or to the required checks. Add a separate `wp-tests.yml` when production WordPress work starts (roadmap T35), triggered by `workflow_dispatch` and by pull requests that change `wordpress/**`, `config/cms*.js`, `scripts/wp.mjs` or `tests-wp/**`. Keep it **non-required**: a required check skipped by a path filter never reports, which leaves the PR stuck as "pending". Until then, keep running `npm run test:wp` locally after plugin or CMS-client changes, as CLAUDE.md says.
 
 ## Testing and deploying the same artifact (future)
 
@@ -62,8 +62,8 @@ Target design, "build once, test it, ship it":
 2. A `test` job downloads that artifact and serves it (`http-server`) for Playwright. This needs a config switch so Playwright skips its own build, e.g. `SKIP_BUILD=1` or a `SITE_DIR` variable in `playwright.config.js`'s `webServer.command`, plus the lint and html-validate steps reading the downloaded `_site`.
 3. `deploy` `needs: [build, test]` and deploys the artifact that was tested, byte for byte.
 
-Fast PR feedback can keep the current self-contained `ci.yml`; only the `main` deploy path needs the single-artifact flow. Do this together with T20, because it only matters once the build input can change between runs. Related: persist `.cache/` with `actions/cache` so image processing isn't repeated.
+Fast PR feedback can keep the current self-contained `ci.yml`; only the `main` deploy path needs the single-artifact flow. This is roadmap T22, which must land before the build reads production WordPress (T29). Related: persist `.cache/` with `actions/cache` so image processing isn't repeated.
 
 ## Rebuilds when WordPress content changes
 
-See [cms.md](cms.md#next-milestone-automatic-rebuilds) for the full design. Short version: the site is static, so publishing in WordPress does nothing by itself. The plugin sends a GitHub `repository_dispatch` event; `deploy.yml` listens for it and rebuilds from the current WordPress content. Not enabled until production WordPress exists (D8, T20, D9).
+See [cms.md](cms.md#next-milestone-automatic-rebuilds) for the full design. Short version: the site is static, so publishing in WordPress does nothing by itself. A sender (the plugin or a timer on the server, roadmap D12) sends a GitHub `repository_dispatch` event; `deploy.yml` listens for it and rebuilds from the current WordPress content. Not enabled until production WordPress exists (roadmap T25, T29).

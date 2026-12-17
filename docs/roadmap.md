@@ -1,116 +1,88 @@
 # Roadmap
 
-Ordered plan from today's `redesign` branch to a production site. Background: [audit.md](audit.md) (findings) and [architecture.md](architecture.md) (Eleventy decision). The plan and roadmap were approved on 2026-11-26. This is a living plan: reorder, split, add or drop tasks when findings justify it, and note why in the same change.
+The one plan from today's `redesign` branch to a production site that Miranda runs herself. Reconciled against the code, tests and Git history on 2026-12-17, when the user approved the current visual design as the frontend baseline and chose to self-host WordPress on their Dell OptiPlex 7040 MT. Older plans are summarised under [History](#history); don't revive a retired task just because it was once listed.
 
-Priority: **P0** blocks everything after it · **P1** core product · **P2** polish/hardening. Each task (`T#`) is sized for one Claude Code session: start it with "Do T# from docs/roadmap.md", and finish with `npm run check` (plus `/verify` for visual work). Tick tasks off here as they merge.
+How to use it: start a session with "Do T# from docs/roadmap.md". Each task is test-first where it changes behavior (CLAUDE.md) and ends with `npm run check` (plus `/verify` for visual work). Tick it off here in the same change, with the date. **Blocker** = launch can't happen without it; **Should** = do before launch unless time forces otherwise; **Later** = optional or post-launch.
 
-Phases 1 and 2 can run in parallel: 1 is engineering-only, 2 is mostly conversation with the user.
+## Where things stand (verified 2026-12-17)
+
+| Area                             | State                                                                                                                                                                                                                 |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Design and pages                 | **Approved** 2026-12-17 ([design.md](design.md)). Home, About, Pricing, Portfolio + six gallery pages, Booking, Thank-you. Commercial is built but switched off.                                                      |
+| Tests                            | `npm run check` green: 384 passed, 84 skipped (mobile deduplication, 2 desktop-only keyboard tests, 2 `fixme` real-photo tests), 0 failed. `npm audit`: 0 vulnerabilities. `npm run test:wp`: 42 passed.              |
+| CI/CD                            | `ci.yml` on PRs and `redesign`; `deploy.yml` on `main` → GitHub Pages, then a live smoke test. Actions SHA-pinned, Node in `.nvmrc`. Builds three times per deploy, so the shipped output isn't the tested one (T22). |
+| CMS (plugin + build client)      | Done and tested against local Docker WordPress ([cms.md](cms.md)). No production WordPress yet, so every build, including the live site, uses labelled placeholders.                                                  |
+| Booking                          | Code done. Live delivery to Miranda's inbox never confirmed (T32).                                                                                                                                                    |
+| Live site (`beautyofgreyy.com`)  | Still the 2026-12-15 build (older design, placeholders). The approved design is on `redesign` only.                                                                                                                   |
+| SEO, 404, favicon, security meta | Titles and descriptions exist; no 404 page, sitemap, robots, canonical, Open Graph, JSON-LD, favicon or CSP.                                                                                                          |
+
+## Launch definition
+
+`beautyofgreyy.com` is built from the production WordPress with Miranda's real photos; she can change photos herself and see them live within minutes without help; a test inquiry has reached her inbox; the deploy ships the exact artifact it tested; WordPress is backed up off-site with a restore that has been practised; and the launch checks in T33 pass.
+
+## Target architecture (intended; open choices are D10-D13)
+
+Unchanged: Eleventy builds a static site, GitHub Actions tests and deploys it to GitHub Pages, Formspree handles booking. WordPress stays an editor only and never serves visitors, so **the OptiPlex being off, rebooting or offline never takes the website down**. It only pauses editing and rebuilds. That is what makes home hosting reasonable here.
+
+New: production WordPress runs in Docker Compose on the OptiPlex. Without opening a port on the home router, it has to be reachable by Miranda's browser (to edit) and by GitHub's runners (to build). The recommended way is an outbound-only Cloudflare Tunnel (the domain's DNS is already on Cloudflare) with Cloudflare Access in front of the whole WordPress hostname (D11). A saved change triggers a `deploy.yml` run (D12).
 
 ---
 
-## Phase 0: Unblock (P0, user-led)
+## Phase 1: Finish the codebase (no server needed)
 
-**Objective:** collect the inputs nothing else can invent.
-**You:** Formspree account + form ID · logo/yin-yang file (SVG ideal) · contact email, Instagram/socials, service area · first batch of real photos (≈5–8 per category plus a hero and an About portrait) · any real testimonials. Analytics: deferred until relevant.
-**Status (2026-11-26):** the user will supply these when available. This phase blocks nothing: build every slot so a real value drops in through `_data` or `images/`, and omit anything missing from the site rather than faking it.
+Everything here can be built and tested on the dev machine against local Docker WordPress. T21 and T22 need no decisions; T23 to T25 need D10 to D12 first.
 
-## Phase 1: Eleventy migration, parity only (P0)
+- [ ] **T21 Error page and search basics.** Blocker. A `404.html` in the site's design (GitHub Pages serves it for every unknown URL, including the retired `/commercial.html`), `robots.txt`, `sitemap.xml` listing exactly the indexable pages, a canonical URL per page, Open Graph/Twitter tags (image from the hero photo), and `ProfessionalService` JSON-LD built only from facts the site already states (no invented address, hours or area). Acceptance: tests prove the sitemap equals the indexable pages in `tests/pages.js` (gallery pages included, thank-you and 404 excluded), every page has a unique title, a description and an absolute canonical, the JSON-LD parses, and an unknown URL renders the 404 page with a link home. No favicon until a real logo exists (T34).
+- [ ] **T22 Build once, test that artifact, deploy it.** Blocker (must land before T29). Today the deploy rebuilds after testing ([ci-cd.md](ci-cd.md), "Testing and deploying the same artifact"); once WordPress feeds the build, a photo published in between would ship untested. `deploy.yml`: one `build` job (production env, `actions/cache` for `.cache/`) uploads `_site`; `check` serves and tests that artifact (a `SITE_DIR` switch in `playwright.config.js`; lint and html-validate read it too); `deploy` `needs: [build, check]` and publishes the same bytes. `ci.yml` stays as it is for fast PR feedback. Acceptance: `tests/ci-config.spec.js` asserts the job graph and that the deployed artifact is the tested one; one manual `workflow_dispatch` run on `main` after the merge (needs approval).
+- [ ] **T23 Production WordPress stack, tested locally.** Blocker. Needs D10 and D11. A production Compose file (not `compose.yaml`, which carries local-only settings) with: pinned images and `restart: unless-stopped`; no host ports (only the tunnel container reaches WordPress); secrets from a root-only env file; `WP_ENVIRONMENT_TYPE=production` and no `BOG_ALLOW_APP_PASSWORDS`; the public `https` URL as `WP_HOME`/`WP_SITEURL` with the proxy's `X-Forwarded-Proto` trusted (the build rejects photos whose URL isn't on `WORDPRESS_URL`'s origin); the PHP limits and ImageMagick allow-list policy from [cms.md](cms.md) "Production requirements"; real cron instead of WP-Cron; the Two Factor plugin pinned. Acceptance: it boots locally with a dummy tunnel token, `npm run test:wp` stays green, a scripted check proves app passwords are off and `policy.xml` is the allow-list, and the server setup is written as a short runbook in cms.md.
+- [ ] **T24 Backup and restore.** Blocker. Needs D13 for the off-site target (the scripts can be built first). One script that dumps the database (consistent `mysqldump --single-transaction`) and archives the uploads volume into an encrypted, versioned repository on a local disk and off-site, with retention; one that restores both into an empty stack. Acceptance: a test backs up a populated local stack, destroys it, restores it, and the site build from the restored stack matches the original (same photo hashes).
+- [ ] **T25 Rebuild when Miranda saves.** Blocker. Needs D12. Add `repository_dispatch: [wordpress-content-changed]` to `deploy.yml` and the chosen sender. Requirements either way: debounce (one rebuild for a burst of saves), the token scoped to this one repository with a 90-day expiry and a rotation note, and failed content builds reported to the user (GitHub emails the repo owner) while the old site stays live. Acceptance: a test against mock WordPress proves one dispatch per burst and none when nothing changed; the `deploy.yml` trigger is asserted in `ci-config.spec.js`.
+- [ ] **T26 Security meta and pre-production review.** Should. Meta CSP (`default-src 'self'`; Formspree in `connect-src` and `form-action`), `<meta name="referrer" content="strict-origin-when-cross-origin">`, tests that every page carries them and still works (booking POST included). Then the `security-reviewer` agent on the plugin, CMS client, production stack and workflows before T28. Optionally turn on GitHub's "require actions pinned to a full SHA" (needs approval).
 
-**Objective:** same pages, same URLs, same look, now built by Eleventy. No visual changes.
-**Depends on:** nothing.
-**Verify:** `npm run check` green with the **unchanged** test suite. Built `_site/*.html` matches the current pages after whitespace normalisation (one-off diff script). Screenshots before and after are identical.
+## Phase 2: Stand up the server (needs the OptiPlex)
 
-- [x] **T1 Scaffold + layouts.** Done 2026-11-26: built HTML matched the old pages after whitespace normalisation (only `'` → `&#39;` differs, which parses identically) and screenshots at 390/768/1440 were byte-identical. Install `@11ty/eleventy@^3.1.8`. Add `eleventy.config.js`, move to `src/`, create `base.njk`/`page.njk` + nav/footer partials, `.html` permalinks, passthrough css/js/images/CNAME. Delete `scripts/build.mjs`. Update the `package.json` scripts, the Playwright `webServer` (serve `_site`), `lint:html` on `_site`, `deploy.yml` (`npm ci` + `npm run build`), ESLint/Prettier/gitignore (`.cache/`), Dependabot ignore for the Eleventy major. Add a test that `/package.json`, `/CLAUDE.md` and `/README.md` are 404 in `_site`. Acceptance: as above.
-- [ ] **T2 Centralise data.** `src/_data/site.json`, `pricing.json`, `nav.json`. Every price, package line, turnaround time and travel-fee sentence is read from data. Update the `brand` skill, `.claude/rules/html-pages.md` and CLAUDE.md (Architecture section) to point at the new sources. Acceptance: output still unchanged; `grep '\$[0-9]' src --include=*.njk` returns nothing.
+Do these in order. Nothing here is started until the user says so: each step exposes a service or creates an account.
 
-- [ ] **T2b First deploy.** The merge is approved (see architecture.md → Deployment). Re-check the Pages source (`gh api repos/joshua-algee/beautyofgreyy/pages` → `build_type: workflow`), run `code-review`, open a PR from `redesign` to `main` and merge it. Then watch `deploy.yml`, `curl -sI` the pages plus `/CLAUDE.md` and `/package.json` (expect 404s), and update CLAUDE.md's CI/CD note.
+- [ ] **T27 Host.** Blocker. Needs D10. Latest Dell BIOS, "AC power recovery: on", SSD for the system and data; install the chosen OS; SSH keys only, no password login; unattended security updates; host firewall denying all inbound; SMART disk monitoring; Docker Engine from the official repository. Acceptance: a port scan from the LAN shows only SSH; a reboot brings the stack back unattended.
+- [ ] **T28 Production WordPress online.** Blocker. Deploy the T23 stack, run `wp bog install`, create the administrator and Miranda's Photo Manager account with two-factor, delete sample content, then connect the tunnel and Access (D11). Acceptance: from outside the home network, the hostname asks for Access login first; after it, the Photo Manager can log in, upload a 60 MP photo and save a gallery; anonymous requests get nothing from WordPress.
+- [ ] **T29 Connect the build to production.** Blocker. Needs T22, T28. Add the `WORDPRESS_URL` variable (plus the Access service-token secrets if D11 goes that way), set `SITE_ENV: production` on the deploy build (this retires old D9: a missing or broken WordPress now fails the deploy instead of shipping placeholders), enable the T25 sender, schedule T24 backups. Acceptance: Miranda saves a gallery → `deploy.yml` runs → the live gallery shows it, end to end; a deliberately broken alt text fails the run and leaves the old site live; the first scheduled backup completes and a restore drill on the real data succeeds.
+- [ ] **T30 Monitoring.** Should. Failed deploys already email the owner. Add: the backup job and the rebuild sender report failure (a dead-man check, so silence is noticed, not just errors), and a weekly reminder to look at host updates. Keep it to what the user will actually read.
 
-**Skills/tools:** `find-docs` (Eleventy 3 API), `verify`, `code-review` before merging.
+## Phase 3: Content and launch (needs Miranda)
 
-## Phase 2: Product requirements and creative direction (P1)
+- [ ] **T31 Miranda's photos.** Blocker. Needs T29. Walk Miranda through [client-guide.md](client-guide.md) on the real system; she uploads the first batch with her own alt text. Then flip the two `fixme` real-photo tests (they run against the production build), and settle the design questions only real photos can answer ([design.md](design.md), "Waiting on real photography"). Update the client guide wherever the real setup differs.
+- [ ] **T32 Booking delivery.** Blocker, independent of everything else (can be done today). One labelled TEST submission on the live site, confirmed in Miranda's inbox ([booking.md](booking.md), "Manual acceptance test").
+- [ ] **T33 Launch checks and release.** Blocker. `site-auditor` on the production build (budgets: LCP < 2.5 s, CLS < 0.1, home transfer < 1.5 MB, Performance ≥ 90, Accessibility/SEO/Best Practices 100); a manual keyboard and screen-reader pass; `code-review` of `redesign` vs `main`; the user's cross-device check; the user approves and merges; watch the deploy and the live smoke test; submit the sitemap in Search Console (user).
 
-**Objective:** agree what the site must do and how it should feel before building components.
-**Depends on:** Phase 0 inputs (partially; photos help a lot).
-**You:** choose a direction, approve the IA and nav labels, and confirm the tagline/logo usage.
+## Later (optional and post-launch)
 
-- [ ] **T3 Brief.** Write `docs/brief.md`: audiences (personal sessions vs. businesses), primary journeys (discover → portfolio → price → book), the page list and IA (proposed: Home · Portfolio + category pages · Sessions · Commercial · About · Book · Thank-you · 404), the content inventory with owner for each item, and success metrics (booking requests per month, Lighthouse budgets below). Use the `grilling` skill to stress-test it with the user.
-- [ ] **T4 Creative directions.** Two or three distinct directions built around "beauty in the in-between" (tonal scale, light/dark rhythm, type pairing, photo treatment), each shown as a home-page hero + one inner section in an Artifact for comparison. Use the `frontend-design` and `brand` skills. Record the chosen direction in `docs/brief.md`.
+- **T34 Logo, favicon and contact links**, as soon as Miranda supplies a logo, email, social links or service area (only real values; Best Practices stays at 96 until a favicon exists).
+- **T35 `wp-tests.yml`**: the real-WordPress suite in CI on PRs that touch `wordpress/**`, `config/cms*.js` or `tests-wp/**`, never a required check ([ci-cd.md](ci-cd.md)).
+- **T36 Report a missing gallery**: the build can't tell a deleted gallery from a draft (needs the plugin to expose gallery names publicly).
+- Small cleanups: move the remaining raw px spacing in `style.css` into tokens; visual snapshot tests once real photos settle (Linux baselines).
+- Turning commercial photography back on (`services.commercial`, one switch, [architecture.md](architecture.md)), and analytics (deferred; a cookieless option plus a CSP update) only on the user's request.
 
-## Phase 3: Design system and components (P1)
-
-**Objective:** the tokens, components and image pipeline that every redesigned page is built from.
-**Depends on:** T1–T2, T4.
-
-- [ ] **T5 Tokens + base styles.** Partly done 2026-12-15 in the design pass ([design.md](design.md)): colour and type tokens, a global `:focus-visible`, a skip link and `prefers-reduced-motion`. Still open: self-hosted WOFF2 fonts (system stacks for now) and a spacing/radius token sweep. Original spec: Colour (tonal scale), type scale, spacing and radius tokens; self-hosted WOFF2 fonts (≤2 families, preload the display face, `font-display: swap`); global `:focus-visible`; a skip link; `prefers-reduced-motion`. Replace raw px spacing with tokens. Consider a Stylelint rule that bans raw hex outside `:root`.
-- [x] **T6 Image pipeline.** Done 2026-12-15 (see [photos.md](photos.md)): `{% photo %}` shortcode in `config/photos.js`, photos are `<img>` in the existing boxes, `src/images` is no longer published, build-time labelled SVG placeholders, `<img>`/metadata/masters-404 tests. The design-driven parts (final `sizes` and aspect ratios) get revisited with the redesign. Original spec: `eleventyImageTransformPlugin` (AVIF/WebP/JPEG, widths, lazy loading by default, eager + `fetchpriority` for the hero), a `picture` macro with required `alt`, and photos moved from CSS backgrounds to `<img>`. Then drop the `src/images` passthrough in `eleventy.config.js` so only processed output ships. Until real photos arrive, generate clearly labelled tonal placeholder JPEGs at realistic sizes (a sharp script), so layout and LCP can actually be tested. Replace the CSS-`url()` smoke test with an `<img>` test (alt present, width/height set, non-empty) and add a test that no image in `_site` (any format) carries EXIF/XMP/IPTC metadata.
-- [ ] **T7 Components.** Nunjucks macros for button, section/heading, CTA band, price card, process step, form field and gallery grid. Add a `noindex` component page (excluded from the sitemap) for visual review.
-
-**Verify:** `/verify` on the component page; axe passes; keyboard walkthrough.
-
-## Phase 4: Redesign implementation (P1)
-
-**Objective:** rebuild each page in the chosen direction using only Phase 3 components.
-**Depends on:** Phase 3. Real photos make review far more meaningful (Phase 5 can interleave).
-**Acceptance per page:** `/verify` at 390/768/1440 with no overflow; axe clean; one `h1`; every CTA path reaches booking; copy follows the brand voice; facts come from `_data`.
-
-- [ ] **T8 Global chrome:** 2026-12-15: Escape closes the menu and returns focus, the nav is labelled, and the footer has links and the tagline. Still open: logo mark, contact/social links (no real values yet). Original spec: nav (accessible toggle: label state, Escape, focus), footer (contact and social from `site.json`, only the real values), logo mark.
-- [ ] **T9 Home:** hero, short intro (no duplicated About copy), two service paths with starting prices, featured work linking to galleries, CTA.
-- [ ] **T10 Portfolio:** Mostly done 2026-12-15 with the CMS (T19): six gallery pages `/portfolio-<key>.html` (flat URLs, see architecture.md) built from WordPress, photos in the photographer's order at their natural shape with captions, linked portfolio and home cards, empty galleries omitted. Still open: a `<dialog>` viewer only if the user wants one (D6). Original spec: `gallery` collection, index page, and category pages (`/portfolio/<category>.html`), with large single-column or masonry-style images and no lightbox library. Add a `<dialog>` viewer only if the user wants one.
-- [ ] **T11 Sessions (pricing) + Commercial:** price cards and package tables from `pricing.json`; CTAs link to `booking.html?type=…&package=…`. (Booking-side `type` prefill already exists, see T14; T11 still owes the CTA links and any `package` field.)
-      Booking part done 2026-12-15: pricing cards and the commercial CTA link to `booking.html?type=…&package=…` via `booking.attrsFor` (see [booking.md](booking.md)). Still open: price cards and tables generated from `pricing.json`.
-- [ ] **T12 About, Thank-you, 404.**
-
-## Phase 5: Photography and content integration (P1)
-
-**Objective:** real work on the site, optimised.
-**Depends on:** T6 and the Phase 0 photos.
-
-- [ ] **T13 Photo intake.** Now happens in WordPress (2026-12-15): the photographer uploads, orders and describes photos herself ([client-guide.md](client-guide.md)); export settings are in [photos.md](photos.md). Still open: the first real batch, alt text reviewed with the photographer, and flipping the `fixme` "the built site shows real photos" test once CI builds from the production WordPress (T20). Original spec: Write `docs/photos.md` (export settings: ≈2400 px long edge, sRGB, JPEG q≈85; naming; how to add an image + alt text to a gallery). Add the first batch and write alt text with the user, who approves it. Flip the `fixme` "real photo data" test.
-
-**Verify:** the site-auditor agent (Lighthouse mobile). Budgets: LCP < 2.5 s, CLS < 0.1, home transfer < 1.5 MB, Performance ≥ 90, A11y/SEO/BP = 100.
-
-## Phase 5b: Photo CMS (P1)
-
-**Objective:** the photographer manages every photo herself, without code, Git or a developer.
-
-- [x] **T19 Headless WordPress CMS.** Done 2026-12-15 ([cms.md](cms.md), [client-guide.md](client-guide.md)). Docker Compose WordPress 7.2 + MySQL 8.4 (localhost only, persistent volumes, `npm run wp:*`); plugin `wordpress/beautyofgreyy-cms` (fixed galleries and page photos, Photo Manager role, metadata stripped from uploads before they are public, in-use photos undeletable, headless hardening); Eleventy reads the public REST API strictly (pagination, timeouts, validation, same-origin downloads with hash checks), content-addressed image cache, gallery pages. Tests: 25 mocked CMS tests in `npm run check`; 28 real-WordPress tests incl. the full client workflow in `npm run test:wp`.
-- [ ] **T20 Production WordPress + automatic rebuilds.** Needs D8. Host WordPress over https, set the `WORDPRESS_URL` repo variable and the deploy build env (`SITE_ENV: production`, needs D9), add a publish webhook (`repository_dispatch`) and an `actions/cache` for `.cache/`. Steps in cms.md → Next milestone.
-
-## Phase 6: Booking (P1)
-
-**Objective:** a short form that works and actually reaches Miranda.
-**Depends on:** the Formspree ID (Phase 0); T11 for prefill links.
-
-- [x] **T14a Booking destination (done 2026-12-15).** Every booking CTA reads one config: `bookingUrl` in `src/_data/site.json` (or the `BOOKING_URL` env var). Empty → the on-site `booking.html` form (the only destination the docs name; no external provider has been chosen). A real absolute `https://` URL → every CTA links there with `rel="external noopener noreferrer"` (same tab). Anything else fails the build (`config/booking.js`). To switch providers, set `bookingUrl`; nothing else changes. Tested offline; no live external destination exists yet to verify. A future headless-WordPress source only needs to feed that same value.
-- [ ] **T14 Booking form.** Code done 2026-12-15, **live delivery not yet verified** (needs the real submission below). Done: endpoint from `site.json` `formspreeEndpoint` / `FORMSPREE_ENDPOINT` (validated by `config/formspree.js`; a missing or placeholder value fails the build), `_gotcha` honeypot, `_subject`, optional `email` field (Formspree uses it as reply-to), busy/error/success states, no double submit, answers kept on failure, Formspree 422 messages shown, "inquiry, not a confirmed appointment" note, `fixme` flipped. Also done 2026-12-15: `?type=<session type>` preselects the shoot type (case-insensitive, matched only against the select's own options from `config/booking-form.js`; invalid/unknown values and any personal-data params are ignored; changeable), required-field legend with decorative `*` plus native `required`, and a privacy note naming Formspree with a link to its privacy policy (no retention/encryption/compliance claims). Also done: optional Package field with `?package=` prefill, contextual CTAs (T11 booking part), full journey/payload/error/duplicate/keyboard tests, [booking.md](booking.md). **2026-12-15 diagnosis (generic error report):** no code defect found. Live `beautyofgreyy.com` serves the real endpoint, Formspree sends `Access-Control-Allow-Origin: https://beautyofgreyy.com`, and one labelled diagnostic POST returned `200 {"ok":true}`; the site was first deployed minutes earlier, so the error was most likely seen on the old placeholder build. Whether Formspree actually emailed Miranda is unconfirmed (see booking.md). **Only open item:** a real test submission confirmed in the client inbox (manual procedure in booking.md); T14 stays unchecked until then. Original spec: Real form ID from `site.json`; `_gotcha` honeypot; `_subject`; optional `type="email"` field (approved 2026-11-26, so Miranda can reply by email to people who prefer it; not required, to keep the form short); prefill shoot type/package from the query string; clearer required-field legend; privacy note naming Formspree; Formspree error messages surfaced in `#form-status`. Flip the `fixme` Formspree test. Tests cover prefill, the honeypot, and error display (Formspree always mocked).
-
-**Verify:** Playwright plus **one real submission by the user** on the deployed site, received in Miranda's inbox.
-
-## Phase 7: SEO, accessibility and performance (P2)
-
-**Depends on:** Phases 4–6.
-
-- [ ] **T15 SEO partial.** Titles and descriptions per page, canonical, OG/Twitter image, `ProfessionalService` JSON-LD from real data only, `sitemap.xml`, `robots.txt`, favicon set from the logo, and `404.html`. Tests: unique titles, canonical present, JSON-LD parses, and the sitemap lists exactly the indexable pages in `tests/pages.js`.
-- [ ] **T16 Accessibility and performance pass.** Manual keyboard and screen-reader pass (VoiceOver/NVDA), contrast over real photos, the `a11y-debugging` and `debug-optimize-lcp` skills, and a page-weight budget test in Playwright (no new tooling).
-
-## Phase 8: Security and production readiness (P2)
-
-- [ ] **T17 Hardening.** Meta CSP (`default-src 'self'`; Formspree in `connect-src`/`form-action`; font/img `'self'`), `<meta name="referrer" content="strict-origin-when-cross-origin">`, the `security-review` skill, `npm audit`, and a review of GitHub Actions versions. No analytics (deferred by the user; if added later, use a cookieless option and update the CSP). Re-confirm Pages source = Actions and HTTPS enforced.
-
-## Phase 9: Final verification and deployment (P0 at the end)
-
-- [ ] **T18 Release.** Run the site-auditor locally, a `code-review` of `redesign` vs `main`, then a cross-device check by the user. **You:** approve and perform the merge of `redesign` → `main`. Afterwards: watch the `deploy.yml` run, re-run site-auditor against the live site, `curl -sI` key assets (check `Content-Length`), confirm `README.md` is no longer public, and submit the sitemap in Google Search Console (you).
+**Maintenance after launch:** bump WordPress, PHP and MySQL image tags deliberately (Dependabot can watch the production Compose file), then run `npm run test:wp`; back up before each upgrade; rotate the rebuild token before it expires; a restore drill every quarter; bump Node by hand in `.nvmrc`; keep `npm audit` clean.
 
 ---
 
 ## Decisions needed from the user
 
-Only brand-taste calls stay here. Claude decides UX and technical questions itself and records each one in the matching doc.
+| #   | Decision                                    | Recommendation                                                                                                                                                                                                                                                                                                                                                | Needed by |
+| --- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| D10 | Server OS and virtualization                | A current Debian stable or Ubuntu LTS installed directly on the OptiPlex, running Docker Compose: it reuses the stack the tests already exercise and has the fewest moving parts. Proxmox only if the machine will host other services too.                                                                                                                   | T23, T27  |
+| D11 | How WordPress is reached from outside       | Cloudflare Tunnel (outbound only: no router ports, home IP hidden, free) with Cloudflare Access on the whole WordPress hostname, e.g. `cms.beautyofgreyy.com`. GitHub's build authenticates with an Access service token, the first secret in CI, replacing today's "public read API". Alternative: Tailscale, which means an app on Miranda's devices.       | T23, T28  |
+| D12 | What sends the rebuild signal               | A small timer on the OptiPlex (outside WordPress) that polls the public content's modified time, debounces, and calls GitHub, so a compromised WordPress can't read the GitHub token. The plugin-sends-it design in cms.md keeps the token in `wp-config.php`. A scheduled Actions poll needs no token but runs late and stops after 60 days without commits. | T25       |
+| D13 | Off-site backup destination (possible cost) | Encrypted, versioned backups to a local USB disk plus one off-site copy (low-cost object storage or a cloud drive you already pay for).                                                                                                                                                                                                                       | T24, T29  |
+| D14 | Merge the approved design to `main` early   | Yes, once T21 lands (so retired URLs get a proper 404): the live site shows the older design with the same placeholders, so the merge is a pure improvement and makes later reviews smaller. Needs your approval at the time.                                                                                                                                 | after T21 |
 
-| #   | Decision                                           | Recommendation                                                                                                          | Needed by |
-| --- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------- |
-| D3  | Creative direction and type pairing                | Confirm or revise the direction implemented 2026-12-15 ([design.md](design.md))                                         | T5        |
-| D8  | Production WordPress hosting (recurring cost)      | A small managed WordPress host or VPS with https and daily backups; the Docker setup is portable                        | T20       |
-| D9  | Enforce `SITE_ENV: production` in `deploy.yml` now | Yes: until D8, deploys then fail instead of shipping placeholders (change prepared in cms.md, blocked pending approval) | T20       |
+---
 
-Resolved 2026-11-26: D1 keep `.html` URLs and D7 deploy after Phase 1 (both in [architecture.md](architecture.md)), D4 optional email (T14), D5 analytics deferred (T17). D2 (nav label "Pricing" → "Sessions") and D6 (gallery lightbox) are delegated to Claude in T3 and T10.
+## History
+
+The plan approved on 2026-11-26 ran Phases 0-9 (T1-T20, D1-D9). Its outcome:
+
+- **Done:** T1 Eleventy migration (2026-11-26), T2b first deploy (PR #1), T6 image pipeline, T14a booking destination, T19 headless WordPress CMS (all 2026-12-15); T5 tokens and self-hosted fonts, T8 nav/footer, T9 Home, T10 Portfolio and gallery pages, T11 pricing CTAs, T12 About and Thank-you (the approved redesign, 2026-12-17). Booking code (T14) is done; only its live check remains (now T32).
+- **Superseded:** T3 brief and T4 creative directions (the approved design and [design.md](design.md) replace them, so there will be no `brief.md`); T7 component macros (the approved pages are built from shared layouts and partials, with no duplication worth abstracting); T2 and its `pricing.json` (each price appears once on the site, guarded by `design.spec.js`, so moving them into data adds indirection without removing duplication).
+- **Folded into new tasks:** T12's 404 page and T15 SEO → T21; T13 photo intake → T31; T16 accessibility/performance pass and T18 release → T33; T17 hardening → T26; T20 production WordPress → T22-T25 and T27-T29; the logo from T8 → T34.
+- **Decisions:** D1 `.html` URLs and D7 early deploy ([architecture.md](architecture.md)), D4 optional email, D5 analytics deferred (2026-11-26). D2 kept the nav label "Pricing" and D6 chose no photo viewer (gallery pages already show every photo whole, up to 88vh), both delegated to Claude and settled by the approved design. D3 creative direction approved by the user 2026-12-17. D8 (hosting) resolved by the user 2026-12-17: self-hosted on the OptiPlex, with the open details now D10-D13. D9 (`SITE_ENV: production`) is no longer a separate decision: it ships with T29, when there is a WordPress to point at.

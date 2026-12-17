@@ -1,6 +1,6 @@
 # Design direction: "the tonal range"
 
-Implemented 2026-12-17 on `redesign`, replacing both earlier passes ("the tonal scale" of 2026-12-15 and its "wide frame" revision). The user's 2026-12-17 brief delegated the creative direction ("do not ask me to choose between directions"), so D3 was decided here; the user reviews the result before the merge (T18).
+Implemented 2026-12-17 on `redesign`, replacing both earlier passes ("the tonal scale" of 2026-12-15 and its "wide frame" revision). The user's 2026-12-17 brief delegated the creative direction ("do not ask me to choose between directions"), so D3 was decided here; the user approved the result as the frontend baseline on 2026-12-17.
 
 ## Refinement 2026-12-17 (supersedes the tonal progression below)
 

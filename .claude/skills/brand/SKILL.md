@@ -15,7 +15,7 @@ user-invocable: false
 
 ## Facts: source of truth
 
-Prices, package contents, turnaround times and travel-fee policy live **only** in `src/pricing.njk` and `src/commercial.njk` (moving to `src/_data/` in roadmap T2). Read them there; never invent, round or "improve" numbers, and change them only when the user gives new figures. Bio facts live in `src/about.njk`.
+Prices, package contents, turnaround times and travel-fee policy live **only** in `src/pricing.njk` and `src/commercial.njk`. Read them there; never invent, round or "improve" numbers, and change them only when the user gives new figures. Bio facts live in `src/about.njk`.
 
 ## Voice
 
