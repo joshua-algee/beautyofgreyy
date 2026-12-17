@@ -15,7 +15,7 @@ const FORMAT = {
   "image/webp": "webp",
 };
 const MAX_REDIRECTS = 3;
-const MAX_PIXELS = 100_000_000;
+const MAX_PIXELS = 110_000_000; // keep in step with BOG_MAX_PIXELS in the plugin
 
 /**
  * @param {{ id: number, src: string, mime: string, sha256: string, width: number, height: number, filename?: string }} photo

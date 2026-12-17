@@ -13,6 +13,7 @@ x-wp-volumes: &wp-volumes
   - wp-core:/var/www/html
   - wp-uploads:/var/www/html/wp-content/uploads
   - ./beautyofgreyy-cms:/var/www/html/wp-content/plugins/beautyofgreyy-cms:ro
+  - ./php-uploads.ini:/usr/local/etc/php/conf.d/zz-bog-uploads.ini:ro
 
 services:
   db:

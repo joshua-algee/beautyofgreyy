@@ -162,6 +162,9 @@ export async function setup(stack) {
       "--skip-email",
     ]);
   }
+  // Application passwords are off everywhere except these local Docker stacks
+  // (the integration tests authenticate with them); see includes/hardening.php.
+  wpCli(stack, ["config", "set", "BOG_ALLOW_APP_PASSWORDS", "true", "--raw"]);
   wpCli(stack, ["rewrite", "structure", "/%postname%/"]);
   wpCli(stack, ["plugin", "activate", "beautyofgreyy-cms"]);
   wpCli(stack, ["bog", "install"]); // idempotent: syncs role caps and fixed entries

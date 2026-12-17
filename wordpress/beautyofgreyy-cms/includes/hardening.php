@@ -6,7 +6,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Media and user listings need a login (the site build does not use them). */
+/** Media, user and oEmbed routes need a login (the site build uses none of them). */
 add_filter(
 	'rest_pre_dispatch',
 	function ( $result, $server, $request ) {
@@ -15,7 +15,7 @@ add_filter(
 		}
 		// Case-insensitive: WordPress matches /wp/v2/USERS to the users route too.
 		$route = strtolower( (string) $request->get_route() );
-		if ( preg_match( '#^/+wp/v2/+(users|media|comments|search|block-renderer)(/|$)#i', $route ) ) {
+		if ( preg_match( '#^/+wp/v2/+(users|media|comments|search|block-renderer)(/|$)#i', $route ) || preg_match( '#^/+oembed(/|$)#i', $route ) ) {
 			return new WP_Error( 'rest_forbidden', 'Sign in to use this endpoint.', array( 'status' => 401 ) );
 		}
 		return $result;
@@ -23,6 +23,25 @@ add_filter(
 	10,
 	3
 );
+
+/**
+ * Application passwords are long-lived REST credentials that survive a password
+ * change and bypass login throttling and two-factor. The public site build
+ * needs none (it reads anonymously), so they exist only on a local environment
+ * that opts in twice: WP_ENVIRONMENT_TYPE is "local" AND wp-config.php defines
+ * BOG_ALLOW_APP_PASSWORDS as true (npm run wp:setup does both for the
+ * Docker stacks). Neither alone enables them, and "production" (WordPress's
+ * default when unset) never does.
+ */
+function bog_app_passwords_allowed( string $environment, bool $flag ): bool {
+	return $flag && 'local' === $environment;
+}
+
+function bog_filter_app_passwords( $available ) {
+	$flag = defined( 'BOG_ALLOW_APP_PASSWORDS' ) && true === BOG_ALLOW_APP_PASSWORDS;
+	return bog_app_passwords_allowed( wp_get_environment_type(), $flag ) ? $available : false;
+}
+add_filter( 'wp_is_application_passwords_available', 'bog_filter_app_passwords' );
 
 /** No public theme, feeds, author archives or sitemaps. */
 add_action(
