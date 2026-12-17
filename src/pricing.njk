@@ -3,80 +3,83 @@ layout: layouts/page.njk
 title: "Pricing"
 description: "Portrait photography pricing and packages from Beautyofgreyy Photography."
 permalink: /pricing.html
-eyebrow: "Investment"
+footerInvite: false
 heading: "Pricing"
+intro: "Choose the session that fits you. Portrait sessions are designed for individuals or pairs looking for a relaxed, personalized photography experience."
 ---
-<section class="section">
-  <div class="section-heading">
-    <h2>Choose the session that fits you.</h2>
+{#- Each fact once: the two sessions side by side with only what differs
+    (length, price, images, turnaround); beside them what both include and
+    the notes. The prices are the page's type moment. Each session has its
+    own booking button, so the footer leaves out its invitation here. -#}
+<section class="price-section" aria-label="Portrait sessions">
+  <div class="sessions-compare">
+    <article class="session">
+      <h2 class="session-name">Full Session</h2>
 
-    <p class="section-intro">
-      Portrait sessions are designed for individuals or pairs looking for
-      a relaxed, personalized photography experience.
-    </p>
-  </div>
+      <p class="session-length">1 Hour</p>
 
-  <div class="pricing-grid">
-    <article class="pricing-card">
-      <p class="pricing-name">Full Session</p>
+      <p class="session-price">$200</p>
 
-      <div class="price">$200</div>
-
-      <p class="price-subtitle">1 Hour</p>
-
-      <ul class="package-list">
-        <li>1–2 people</li>
+      <ul class="session-facts">
         <li>35+ edited digital images</li>
-        <li>1 location</li>
-        <li>2–3 week turnaround time</li>
-        <li>Styling assistance</li>
+        <li>2–3 week turnaround</li>
       </ul>
 
-      <a {{ booking.attrsFor({ type: "Portrait", package: "Full Session" }) | safe }} class="button"> Book 1 Hour </a>
+      <a {{ booking.attrsFor({ package: "Full Session" }) | safe }} class="button"> Book 1 Hour </a>
     </article>
 
-    <article class="pricing-card">
-      <p class="pricing-name">Mini Session</p>
+    <article class="session">
+      <h2 class="session-name">Mini Session</h2>
 
-      <div class="price">$125</div>
+      <p class="session-length">30 Minutes</p>
 
-      <p class="price-subtitle">30 Minutes</p>
+      <p class="session-price">$125</p>
 
-      <ul class="package-list">
-        <li>1–2 people</li>
+      <ul class="session-facts">
         <li>15+ edited digital images</li>
+        <li>1 week turnaround</li>
+      </ul>
+
+      <a {{ booking.attrsFor({ package: "Mini Session" }) | safe }} class="button"> Book 30 Minutes </a>
+    </article>
+
+    <div class="session-shared">
+      <h2>Both sessions include</h2>
+
+      <ul>
+        <li>1–2 people</li>
         <li>1 location</li>
-        <li>1 week turnaround time</li>
         <li>Styling assistance</li>
       </ul>
 
-      <a {{ booking.attrsFor({ type: "Portrait", package: "Mini Session" }) | safe }} class="button"> Book 30 Minutes </a>
-    </article>
-  </div>
+      <div class="pricing-notes">
+        <h2>Looking for something different?</h2>
 
-  <div class="pricing-notes">
-    <h3>Looking for something different?</h3>
+        <p>Custom packages are available upon request.</p>
 
-    <p>Custom packages are available upon request.</p>
+        <p>
+          Round trip travel time exceeding 40 minutes may include an additional
+          travel fee.
+        </p>
 
-    <p>
-      Round trip travel time exceeding 40 minutes may include an
-      additional travel fee.
-    </p>
+        <p>
+          Not sure which session fits? Tell me what you have in mind when you
+          <a {{ booking.attrs | safe }} class="inline-link">send a request</a>.
+        </p>
+      </div>
+    </div>
   </div>
 </section>
+{%- if services.commercial %}
 
-<section class="commercial-promo">
-  <div>
-    <h2>Looking for commercial photography?</h2>
+<section class="commercial-promo" aria-labelledby="commercial-promo-title">
+  <h2 id="commercial-promo-title">Looking for commercial photography?</h2>
 
-    <p>
-      Restaurants, cafés, retail stores, small businesses, and brands can
-      view commercial photography options separately.
-    </p>
-  </div>
+  <p>
+    Restaurants, cafés, retail stores, small businesses, and brands can view
+    commercial photography options separately.
+  </p>
 
-  <a href="commercial.html" class="button button-light">
-    Commercial pricing
-  </a>
+  <a href="commercial.html" class="text-link"> Commercial pricing </a>
 </section>
+{%- endif %}

@@ -66,7 +66,7 @@ Click the photo, open the **⋮** (options) menu in its toolbar and choose **Del
 
 ### Choose the cover photo
 
-The cover is the photo on the gallery's card on your Portfolio page. On the right, under **Cover photo**, click **Choose cover photo** and pick one. If you don't choose one, the first photo in the gallery is used.
+The cover is the first photo in the gallery's row on your Portfolio page, and the photo that stands for the gallery under "Recent work" on your homepage. On the right, under **Cover photo**, click **Choose cover photo** and pick one. If you don't choose one, the first photo in the gallery is used.
 
 ### Save
 
@@ -78,14 +78,14 @@ A gallery with no photos is hidden from your website. It comes back as soon as y
 
 Go to **Page photos** and click the one you want to change:
 
-| Page photo              | Where it appears                                | Best shape            |
-| ----------------------- | ----------------------------------------------- | --------------------- |
-| Homepage hero           | The large photo beside your headline            | Tall (portrait), 4:5  |
-| About portrait          | Your photo on the About page and homepage       | Tall (portrait), 4:5  |
-| Portrait sessions photo | The homepage card linking to portrait pricing   | Wide (landscape), 5:4 |
-| Commercial photo        | The homepage card linking to commercial pricing | Wide (landscape), 5:4 |
+| Page photo              | Where it appears                                                 | Best shape            |
+| ----------------------- | ---------------------------------------------------------------- | --------------------- |
+| Homepage hero           | The large photo beside your headline                             | Tall (portrait), 4:5  |
+| About portrait          | Your photo on the About page and homepage                        | Tall (portrait), 4:5  |
+| Portrait sessions photo | The large photo in the homepage sessions section                 | Wide (landscape), 5:4 |
+| Commercial photo        | Not shown while commercial photography is off; keep it for later | Wide (landscape), 5:4 |
 
-On the right, click **Choose photo** (or **Remove photo** first to change it), then pick or upload a photo. **The About portrait needs alt text** that describes you, for example _"Miranda smiling, holding her camera in a sunlit studio."_ All four page photos must be set.
+On the right, click **Choose photo** (or **Remove photo** first to change it), then pick or upload a photo. **The About portrait needs alt text** that describes you, for example _"Miranda smiling, holding her camera in a sunlit studio."_ The first three page photos must be set. The Commercial photo can stay as it is: it comes back on the homepage when commercial photography does.
 
 Keep the subject near the centre. The website trims the edges of these photos slightly to fit each space. Gallery photos are never trimmed.
 

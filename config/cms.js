@@ -22,8 +22,18 @@ export const SLOTS = {
   "commercial-service": "Commercial photo",
 };
 
-/** Galleries featured on the home page, in this order. */
+/**
+ * Page photos used only while a service is shown (config/services.js). While
+ * it is off the photo is not required, but WordPress keeps it untouched.
+ */
+const SLOT_SERVICE = { "commercial-service": "commercial" };
+
+/**
+ * Galleries preferred for the home page's Recent work, in this order. Empty
+ * ones are replaced by other galleries with photos, in site order.
+ */
 export const FEATURED = ["portraits", "graduation", "creative"];
+const RECENT_WORK_SIZE = 3;
 
 export const MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -199,6 +209,13 @@ export async function fetchCmsContent(config) {
 
   const galleries = published(galleryItems, "gallery");
   const slots = published(slotItems, "page photo");
+  // The anonymous API never returns drafts, so a hidden gallery cannot be told
+  // from a missing one; but no entries at all means the plugin is not installed.
+  if (galleryItems.length === 0) {
+    throw new CmsError(
+      'WordPress returned no galleries: is the Beautyofgreyy CMS plugin active? Run "wp bog install".',
+    );
+  }
   return {
     galleries: GALLERIES.filter(({ key }) => galleries.has(key)).map(
       ({ key, name }) => {
@@ -243,10 +260,16 @@ export async function fetchCmsContent(config) {
 
 /**
  * What the templates render: non-empty galleries (cover falls back to the
- * first photo), the featured subset, and every page photo.
+ * first photo), the Recent work selection, and the page photos.
+ * `services` (config/services.js) says which service-only photos are
+ * required; without it every page photo is.
+ * @param {{ galleries: any[], slots: Record<string, any> }} content
+ * @param {{ services?: Record<string, boolean> }} [options]
  */
-export function buildSiteContent({ galleries, slots }) {
+export function buildSiteContent({ galleries, slots }, { services } = {}) {
   for (const [key, label] of Object.entries(SLOTS)) {
+    const service = SLOT_SERVICE[key];
+    if (service && services && !services[service]) continue;
     if (!slots[key]) {
       throw new CmsError(`Page photo "${label}" is not set in WordPress.`);
     }
@@ -271,11 +294,13 @@ export function buildSiteContent({ galleries, slots }) {
       "No published gallery has photos yet: add some in WordPress.",
     );
   }
-  return {
-    slots,
-    galleries: visible,
-    featured: FEATURED.map((k) => visible.find((g) => g.key === k)).filter(
-      Boolean,
-    ),
-  };
+  const byKey = new Map(visible.map((g) => [g.key, g]));
+  const others = GALLERIES.map((g) => g.key).filter(
+    (k) => !FEATURED.includes(k),
+  );
+  const featured = [...FEATURED, ...others]
+    .map((k) => byKey.get(k))
+    .filter(Boolean)
+    .slice(0, RECENT_WORK_SIZE);
+  return { slots, galleries: visible, featured };
 }

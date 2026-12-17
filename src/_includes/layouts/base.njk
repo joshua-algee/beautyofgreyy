@@ -1,5 +1,6 @@
 {#- Every page: <head>, body content, footer. Pages render their own <header>
-    (and include partials/nav.njk inside it) unless they use page.njk. -#}
+    (and include partials/nav.njk inside it) unless they use page.njk.
+    Every page sits on the same paper ground (docs/design.md). -#}
 <!doctype html>
 <html lang="en">
   <head>
@@ -13,6 +14,8 @@
 {% endif %}
     <title>{% if title %}{{ title | escape }} | {% endif %}Beautyofgreyy Photography</title>
 
+    <link rel="preload" href="fonts/brygada-1918-roman.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
     <script src="script.js" defer></script>
   </head>

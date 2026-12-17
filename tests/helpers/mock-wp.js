@@ -39,7 +39,11 @@ export async function startMockWp(state) {
       /^\/wp-json\/wp\/v2\/(bog-galleries|bog-slots)$/,
     );
     if (list) {
-      const all = list[1] === "bog-galleries" ? state.galleries : state.slots;
+      // Like WordPress: a status filter is honoured (the build asks for publish).
+      const status = url.searchParams.get("status");
+      const all = (
+        list[1] === "bog-galleries" ? state.galleries : state.slots
+      ).filter((item) => !status || item.status === status);
       const per = state.perPage ?? 100;
       const page = Number(url.searchParams.get("page") ?? 1);
       const pages = Math.max(1, Math.ceil(all.length / per));

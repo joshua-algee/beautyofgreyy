@@ -1,4 +1,5 @@
 {
   "bookingUrl": "",
-  "formspreeEndpoint": "https://formspree.io/f/xaejjddv"
+  "formspreeEndpoint": "https://formspree.io/f/xaejjddv",
+  "services": { "commercial": false }
 }

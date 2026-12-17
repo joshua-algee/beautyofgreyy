@@ -9,13 +9,14 @@ import {
 } from "../../config/cms.js";
 import { downloadPhoto } from "../../config/cms-media.js";
 import { CACHE_DIR, localContent } from "../../config/photos.js";
+import services from "./services.js";
 
 const CONCURRENCY = 4;
 
 export default async function () {
   const config = resolveCmsConfig(process.env);
   if (config.mode === "local") {
-    return { mode: "local", ...buildSiteContent(localContent()) };
+    return { mode: "local", ...buildSiteContent(localContent(), { services }) };
   }
 
   const content = await fetchCmsContent(config);
@@ -38,5 +39,5 @@ export default async function () {
   );
   for (const p of photos) p.file = files.get(p.sha256);
 
-  return { mode: "wordpress", ...buildSiteContent(content) };
+  return { mode: "wordpress", ...buildSiteContent(content, { services }) };
 }

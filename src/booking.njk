@@ -3,23 +3,26 @@ layout: layouts/page.njk
 title: "Book a Session"
 description: "Request a photography session with Beautyofgreyy Photography."
 permalink: /booking.html
-eyebrow: "Let's Create Something"
-heading: "Booking"
+footerInvite: false
+heading: "Book a session"
+intro: "Have questions or want to set up a shoot? Fill out the request form below and tell me a little about what you're looking for."
 ---
-<section class="section booking-section">
-  <div class="booking-intro">
-    <h2>Have questions or want to set up a shoot?</h2>
+{#- Short fields share a row on wider screens (DOM order = visual order =
+    tab order). There is no shoot-type field: the message carries it. The
+    footer leaves out its booking invitation here. -#}
+<section class="booking-section">
+  <aside class="booking-aside" aria-labelledby="booking-next">
+    <h2 id="booking-next">What happens next</h2>
 
     <p>
-      Fill out the request form below and tell me a little about what
-      you're looking for.
+      This sends a booking inquiry, not a confirmed appointment. Your
+      requested date isn't guaranteed until I reply to confirm availability.
     </p>
 
     <p>
-      Submitting this form is a session request and does not guarantee
-      your requested date until availability is confirmed.
+      <a href="pricing.html" class="text-link">Compare sessions and prices</a>
     </p>
-  </div>
+  </aside>
 
   <form
     id="booking-form"
@@ -31,94 +34,91 @@ heading: "Booking"
       <span class="required-mark" aria-hidden="true">*</span> indicates a required field
     </p>
 
-    <div class="form-group">
-      <label for="name"> Full Name <span class="required-mark" aria-hidden="true">*</span> </label>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="name"> Full name <span class="required-mark" aria-hidden="true">*</span> </label>
 
-      <input
-        id="name"
-        name="name"
-        type="text"
-        placeholder="Your full name"
-        required
-      />
+        <input
+          id="name"
+          name="name"
+          type="text"
+          autocomplete="name"
+          placeholder="Your full name"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="phone"> Phone <span class="required-mark" aria-hidden="true">*</span> </label>
+
+        <input
+          id="phone"
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          placeholder="Your phone number"
+          required
+        />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="email"> Email </label>
+
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          placeholder="Optional, if you'd like a reply by email"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="package"> Package </label>
+
+        <select id="package" name="package" data-prefill-param="package">
+          <option value="">No package selected</option>
+          {%- for pkg in bookingForm.packages %}
+          <option value="{{ pkg }}">{{ pkg }}</option>
+          {%- endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="dates"> Possible booking dates <span class="required-mark" aria-hidden="true">*</span> </label>
+
+        <input
+          id="dates"
+          name="possible-dates"
+          type="text"
+          placeholder="Example: August 20, August 22, or August 24"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="location"> Location </label>
+
+        <input
+          id="location"
+          name="location"
+          type="text"
+          placeholder="Preferred location or area"
+        />
+      </div>
     </div>
 
     <div class="form-group">
-      <label for="phone"> Phone <span class="required-mark" aria-hidden="true">*</span> </label>
-
-      <input
-        id="phone"
-        name="phone"
-        type="tel"
-        placeholder="Your phone number"
-        required
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="email"> Email </label>
-
-      <input
-        id="email"
-        name="email"
-        type="email"
-        autocomplete="email"
-        placeholder="Optional, if you'd like a reply by email"
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="shoot"> Type of Shoot <span class="required-mark" aria-hidden="true">*</span> </label>
-
-      <select id="shoot" name="shoot-type" data-prefill-param="type" required>
-        <option value="">Select a type of shoot</option>
-        {%- for type in bookingForm.shootTypes %}
-        <option value="{{ type }}">{{ type }}</option>
-        {%- endfor %}
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label for="package"> Package </label>
-
-      <select id="package" name="package" data-prefill-param="package">
-        <option value="">No package selected</option>
-        {%- for pkg in bookingForm.packages %}
-        <option value="{{ pkg }}">{{ pkg }}</option>
-        {%- endfor %}
-      </select>
-    </div>
-
-    <div class="form-group">
-      <label for="location"> Location </label>
-
-      <input
-        id="location"
-        name="location"
-        type="text"
-        placeholder="Preferred location or area"
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="dates"> Possible Booking Dates <span class="required-mark" aria-hidden="true">*</span> </label>
-
-      <input
-        id="dates"
-        name="possible-dates"
-        type="text"
-        placeholder="Example: August 20, August 22, or August 24"
-        required
-      />
-    </div>
-
-    <div class="form-group">
-      <label for="details"> Other Details or Questions </label>
+      <label for="details"> Tell me about your shoot </label>
 
       <textarea
         id="details"
         name="details"
-        placeholder="Tell me about your vision, ideas, questions, or anything else I should know."
+        placeholder="What kind of photos you're hoping for (portraits, couples, graduation, an event…), your ideas, questions, or anything else I should know."
       ></textarea>
     </div>
 
@@ -129,20 +129,17 @@ heading: "Booking"
       <input id="gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
     </div>
 
-    <button id="submit-button" type="submit" class="button submit-button">
-      Send Booking Request
-    </button>
+    <div class="form-submit">
+      <button id="submit-button" type="submit" class="button submit-button">
+        Send Booking Request
+      </button>
 
-    <p class="privacy-note">
-      Your details are sent through Formspree, which processes this form, and
-      are used to respond to your photography inquiry. See the
-      <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree privacy policy<span class="visually-hidden"> (opens in a new tab)</span></a>.
-    </p>
-
-    <p class="form-note">
-      This sends a booking inquiry, not a confirmed appointment. I'll reply to
-      confirm availability.
-    </p>
+      <p class="privacy-note">
+        Your details are sent through Formspree, which processes this form, and
+        are used to respond to your photography inquiry. See the
+        <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree privacy policy<span class="visually-hidden"> (opens in a new tab)</span></a>.
+      </p>
+    </div>
 
     <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
   </form>

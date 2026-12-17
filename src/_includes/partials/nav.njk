@@ -1,14 +1,15 @@
-{#- Main navigation. The link matching the current page gets class="active". -#}
+{#- Main navigation, in the order a visitor decides: see the work, check
+    prices, meet Miranda, book. The wordmark is the way home, so there is no
+    "Home" link. The link matching the current page gets class="active".
+    Commercial appears only while it is offered (services). -#}
 {%- set navItems = [
-  { label: "Home", url: "index.html" },
-  { label: "About", url: "about.html" },
-  { label: "Pricing", url: "pricing.html" },
-  { label: "Commercial", url: "commercial.html" },
   { label: "Portfolio", url: "portfolio.html" },
-  { label: "Book Now", url: "booking.html", cta: true, booking: true }
+  { label: "Pricing", url: "pricing.html" }
 ] -%}
+{%- if services.commercial %}{% set navItems = (navItems.push({ label: "Commercial", url: "commercial.html" }), navItems) %}{% endif %}
+{%- set navItems = (navItems.push({ label: "About", url: "about.html" }, { label: "Book Now", url: "booking.html", cta: true, booking: true }), navItems) -%}
 <nav class="navbar" aria-label="Main">
-  <a href="index.html" class="logo"> Beautyofgreyy Photography </a>
+  <a href="index.html" class="logo"><span class="logo-name">Beautyofgreyy</span> <span class="logo-trade">Photography</span></a>
 
   <button
     class="nav-toggle"
@@ -16,9 +17,7 @@
     aria-label="Menu"
     aria-controls="nav-links"
     aria-expanded="false"
-  >
-    ☰
-  </button>
+  >Menu</button>
 
   <div class="nav-links" id="nav-links">
 {%- for item in navItems %}

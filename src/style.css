@@ -1,81 +1,104 @@
 /* =========================================
-   Beautyofgreyy: "the tonal scale"
-   A quiet, left-aligned editorial layout on a cool fog paper. Grey is the
-   concept, not dull UI: the one signature element is a nine-step tonal
-   scale from ink to paper (the in-between). Everything else stays plain so
-   the photographs lead. Rationale: docs/design.md.
+   BEAUTYOFGREYY
+   One warm paper ground on every page; the photographs and a restrained
+   type scale carry the design. Tokens on :root. docs/design.md.
 ========================================= */
 
-/* RESET */
+/* Self-hosted type (OFL, licences in /fonts). Brygada 1918 carries every
+   word Miranda says; Schibsted Grotesk carries facts and wayfinding. */
+@font-face {
+  font-family: "Brygada 1918";
+  src: url("fonts/brygada-1918-roman.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+@font-face {
+  font-family: "Brygada 1918";
+  src: url("fonts/brygada-1918-italic.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("fonts/schibsted-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* One ground, one ink. */
+  --ground: #f1efeb;
+  --fg: #161513;
+  --muted: #56514b;
+  --rule: rgb(22 21 19 / 16%);
+  --field-line: #8a847c;
+  --error: #a3261d;
+  --serif:
+    "Brygada 1918", "Iowan Old Style", "Palatino Linotype", georgia, serif;
+  --sans: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+
+  /* Type: a restrained scale. Display sizes are fluid; reading sizes are
+     fixed. */
+  --text-sm: 0.875rem;
+  --text-ui: 0.9375rem;
+  --text-base: 1.125rem;
+  --text-lg: clamp(1.1875rem, 1.1rem + 0.3vw, 1.375rem);
+  --h3: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  --h2: clamp(1.625rem, 1.3rem + 1.1vw, 2.25rem);
+  --h1: clamp(2.25rem, 1.7rem + 2.2vw, 3.5rem);
+  --display: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --price: clamp(2.75rem, 2rem + 3vw, 4.75rem);
+
+  /* Space. The frame is min(100% - 2 * pad, max); full-width elements pad
+     themselves by --side so their content sits on the frame's edges.
+     config/photos.js mirrors these values in every `sizes`. */
+  --pad: clamp(24px, 6vw, 112px);
+  --max: 1600px;
+  --side: max(var(--pad), (100% - var(--max)) / 2);
+  --gap: clamp(16px, 2vw, 32px);
+  --section: clamp(64px, 8vw, 128px);
+  --measure: 34em;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* =========================================
-   TOKENS
+   BASE
 ========================================= */
 
-:root {
-  /* Colour: a warm-neutral grey scale, no accent hue. */
-  --paper: #eeece8;
-  --paper-deep: #e2dfd9;
-  --ink: #262321;
-  --muted: #5f5852;
-  --rule: #c9c3bb;
-  --field-line: #8a827b;
-  --placeholder: #cdc7bf;
-  --on-ink: #eeece8;
-  --on-ink-muted: #bdb6ae;
-  --error: #9b3838;
-
-  /* Type: one classical serif for reading, one humanist sans for wayfinding. */
-  --font-serif:
-    "Iowan Old Style", "Palatino Linotype", palatino, "Book Antiqua", georgia,
-    serif;
-  --font-sans:
-    seravek, "Avenir Next", avenir, "Segoe UI", system-ui, sans-serif;
-  --text-sm: 0.875rem;
-  --text-base: 1.0625rem;
-  --text-lg: 1.25rem;
-  --text-h3: 1.5rem;
-  --text-h2: clamp(2rem, 3.6vw, 3.25rem);
-  --text-h1: clamp(3rem, 7vw, 6rem);
-
-  /* Space and measure. --max is the content width; gutters sit outside it. */
-  --max: 1180px;
-  --gutter: clamp(20px, 4vw, 56px);
-  --space-section: clamp(72px, 10vw, 136px);
-  --space-block: clamp(40px, 5vw, 64px);
-  --measure: 36em;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html {
-  background: var(--paper);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
+  background-color: var(--ground);
+  text-size-adjust: 100%;
 }
 
 body {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  font-family: var(--font-serif);
+  min-height: 100svh;
+  background-color: var(--ground);
+  color: var(--fg);
+  margin: 0;
+  font-family: var(--serif);
   font-size: var(--text-base);
-  line-height: 1.7;
-  background: var(--paper);
-  color: var(--ink);
+  font-kerning: normal;
+  line-height: 1.6;
+  text-rendering: optimizelegibility;
   -webkit-font-smoothing: antialiased;
+  caret-color: var(--fg);
+  accent-color: var(--fg);
 }
 
-main {
-  flex: 1;
+::selection {
+  background-color: var(--fg);
+  color: var(--ground);
 }
 
 img {
@@ -83,67 +106,85 @@ img {
   max-width: 100%;
 }
 
-a {
-  color: inherit;
+/* eleventy-img wraps each photo in <picture>; let the <img> be the box. */
+picture {
+  display: contents;
 }
 
-p {
-  margin-bottom: 1.1em;
-}
-
-p:last-child {
-  margin-bottom: 0;
+/* With <picture> as display: contents, its <source> children would otherwise
+   join a flex or grid parent as empty items and take a gap each. */
+source {
+  display: none;
 }
 
 h1,
 h2,
 h3 {
-  font-weight: normal;
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: var(--text-h1);
-  line-height: 0.98;
-  letter-spacing: -0.015em;
+  font-size: var(--h1);
+  letter-spacing: -0.025em;
 }
 
 h2 {
-  font-size: var(--text-h2);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  margin-bottom: 0.6em;
+  font-size: var(--h2);
 }
 
 h3 {
-  font-size: var(--text-h3);
-  line-height: 1.25;
+  font-size: var(--h3);
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
 }
 
 strong {
   font-weight: 600;
 }
 
-/* Keyboard focus: always visible, never removed. */
-:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 3px;
+/* Photos fill a positioned box (preset boxes below); natural ones keep
+   their own shape. */
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.cta-section :focus-visible,
-.commercial-promo :focus-visible {
-  outline-color: var(--on-ink);
+/* Keyboard focus: always visible, in the ink of whatever step it is on. */
+:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
 }
 
 .skip-link {
   position: absolute;
   top: -100px;
-  left: var(--gutter);
+  left: var(--pad);
   z-index: 100;
   padding: 10px 16px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-family: var(--font-sans);
+  background-color: var(--fg);
+  color: var(--ground);
+  font-family: var(--sans);
   font-size: var(--text-sm);
   text-decoration: none;
 }
@@ -162,242 +203,162 @@ strong {
   white-space: nowrap;
 }
 
+.nowrap {
+  white-space: nowrap;
+}
+
+/* =========================================
+   LINKS AND BUTTONS
+   One button (solid in the step's ink, inverting on hover, like a
+   negative) and one link (sans, underlined).
+========================================= */
+
+.text-link,
+.inline-link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.text-link {
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+  text-decoration-color: var(--muted);
+}
+
+.text-link:hover,
+.inline-link:hover {
+  text-decoration-color: currentcolor;
+  text-decoration-thickness: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 1.6em;
+  border: 1px solid var(--fg);
+  background-color: var(--fg);
+  color: var(--ground);
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.button:hover {
+  background-color: transparent;
+  color: var(--fg);
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+}
+
 /* =========================================
    NAVIGATION
 ========================================= */
 
-.hero,
-.page-header {
-  padding: 0 var(--gutter);
-}
-
 .navbar {
   position: relative;
-  z-index: 10;
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 26px 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+  padding: clamp(18px, 2.2vw, 32px) var(--side);
 }
 
 .logo {
-  font-size: var(--text-lg);
-  letter-spacing: 0.01em;
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.logo-name {
+  font-size: clamp(1.375rem, 1.2rem + 0.5vw, 1.75rem);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.logo-trade {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 28px;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
+  gap: clamp(20px, 2.6vw, 44px);
+  font-family: var(--sans);
+  font-size: var(--text-ui);
 }
 
 .nav-links a {
+  padding-block: 6px;
   text-decoration: none;
-  text-underline-offset: 0.45em;
-  text-decoration-thickness: 1px;
+  text-underline-offset: 0.4em;
 }
 
 .nav-links a:hover,
 .nav-links a.active {
   text-decoration-line: underline;
+  text-decoration-thickness: 1px;
 }
 
-.nav-links a.nav-book {
-  padding: 9px 18px;
-  border: 1px solid var(--ink);
+.nav-links .nav-book {
+  padding: 10px 18px;
+  border: 1px solid var(--fg);
   transition:
-    background 0.2s ease,
+    background-color 0.2s ease,
     color 0.2s ease;
 }
 
-.nav-links a.nav-book:hover,
-.nav-links a.nav-book.active {
-  background: var(--ink);
-  color: var(--on-ink);
+.nav-links .nav-book:hover,
+.nav-links .nav-book.active {
+  background-color: var(--fg);
+  color: var(--ground);
   text-decoration-line: none;
 }
 
 .nav-toggle {
+  position: relative;
+  z-index: 2;
   display: none;
-  width: 44px;
-  height: 44px;
+  min-height: 44px;
+  padding: 0 4px;
   border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1.5rem;
+  background: none;
+  color: inherit;
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+  text-underline-offset: 0.4em;
   cursor: pointer;
 }
 
-/* =========================================
-   PHOTOS (<picture><img class="photo"> from the {% photo %} shortcode)
-   Fills its positioned parent, so the parent's CSS size reserves the space.
-========================================= */
-
-picture {
-  display: contents;
-}
-
-.photo {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-.hero-photo,
-.portrait-frame,
-.service-photo,
-.frame-photo {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--placeholder);
-}
-
-/* =========================================
-   TONAL SCALE (the signature: ink to paper in nine steps)
-========================================= */
-
-.tonal-scale {
-  display: flex;
-  width: min(100%, 252px);
-  height: 12px;
-}
-
-.tonal-scale span {
-  flex: 1;
-}
-
-.tonal-scale span:nth-child(1) {
-  background: var(--ink);
-}
-
-.tonal-scale span:nth-child(2) {
-  background: color-mix(in oklab, var(--ink) 87.5%, var(--paper));
-}
-
-.tonal-scale span:nth-child(3) {
-  background: color-mix(in oklab, var(--ink) 75%, var(--paper));
-}
-
-.tonal-scale span:nth-child(4) {
-  background: color-mix(in oklab, var(--ink) 62.5%, var(--paper));
-}
-
-.tonal-scale span:nth-child(5) {
-  background: color-mix(in oklab, var(--ink) 50%, var(--paper));
-}
-
-.tonal-scale span:nth-child(6) {
-  background: color-mix(in oklab, var(--ink) 37.5%, var(--paper));
-}
-
-.tonal-scale span:nth-child(7) {
-  background: color-mix(in oklab, var(--ink) 25%, var(--paper));
-}
-
-.tonal-scale span:nth-child(8) {
-  background: color-mix(in oklab, var(--ink) 12.5%, var(--paper));
-}
-
-.tonal-scale span:nth-child(9) {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--rule);
-}
-
-/* The one load moment: the scale develops from black, like a print. */
-@media (prefers-reduced-motion: no-preference) {
-  .hero .tonal-scale span {
-    animation: develop 0.7s ease-out both;
-  }
-
-  .hero .tonal-scale span:nth-child(2) {
-    animation-delay: 0.08s;
-  }
-
-  .hero .tonal-scale span:nth-child(3) {
-    animation-delay: 0.16s;
-  }
-
-  .hero .tonal-scale span:nth-child(4) {
-    animation-delay: 0.24s;
-  }
-
-  .hero .tonal-scale span:nth-child(5) {
-    animation-delay: 0.32s;
-  }
-
-  .hero .tonal-scale span:nth-child(6) {
-    animation-delay: 0.4s;
-  }
-
-  .hero .tonal-scale span:nth-child(7) {
-    animation-delay: 0.48s;
-  }
-
-  .hero .tonal-scale span:nth-child(8) {
-    animation-delay: 0.56s;
-  }
-
-  .hero .tonal-scale span:nth-child(9) {
-    animation-delay: 0.64s;
-  }
-}
-
-@keyframes develop {
-  from {
-    background: var(--ink);
-  }
-}
-
-/* =========================================
-   HOME HERO
-========================================= */
-
-.hero-grid {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding-bottom: var(--space-block);
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(32px, 5vw, 72px);
-  min-height: min(82vh, 860px);
-}
-
-.hero-copy {
-  align-self: end;
-  padding-bottom: 8px;
-}
-
-.hero-copy h1 {
-  margin-bottom: 28px;
-  font-size: clamp(3rem, 5.4vw, 5.25rem);
-}
-
-.hero-text {
-  max-width: 24em;
-  margin-bottom: 36px;
-  font-size: var(--text-lg);
-  font-style: italic;
-  color: var(--muted);
-}
-
-.hero-copy .tonal-scale {
-  margin-top: clamp(48px, 7vw, 88px);
-}
-
-.hero-photo {
-  min-height: 520px;
+.nav-toggle[aria-expanded="true"] {
+  text-decoration-line: underline;
 }
 
 /* =========================================
@@ -405,488 +366,722 @@ picture {
 ========================================= */
 
 .page-intro {
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: clamp(56px, 9vw, 120px) 0 var(--space-block);
-  border-bottom: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  column-gap: var(--gap);
+  padding: clamp(40px, 6vw, 112px) var(--side) clamp(40px, 5vw, 88px);
 }
 
-.eyebrow {
-  margin-bottom: 14px;
+.page-intro h1 {
+  grid-column: 1 / span 7;
+}
+
+.page-lede {
+  grid-column: 8 / -1;
+  max-width: 30em;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+/* Sections inside the frame, set apart by a hairline and whitespace (the
+   way Pricing and Booking are). */
+.recent,
+.sessions,
+.hello,
+.name-section,
+.expect-section,
+.commercial-promo {
+  margin: 0 var(--side);
+  border-top: 1px solid var(--rule);
+}
+
+/* =========================================
+   HOME: HERO
+   The photo sits inside the frame beside the words.
+========================================= */
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: clamp(24px, 4vw, 72px);
+  height: clamp(480px, calc(100svh - 120px), 820px);
+  padding: 0 var(--side) clamp(32px, 4vw, 64px);
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  padding-block: 0 clamp(8px, 2vh, 32px);
+}
+
+.hero-fact {
+  max-width: 22em;
+  margin-bottom: auto;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+}
+
+/* Capped by 6vw so the longest word, "in-between.", always fits its
+   5/12 column. */
+.hero h1 {
+  margin-top: 32px;
+  font-size: min(var(--display), 6vw);
+  line-height: 1;
+  letter-spacing: -0.025em;
+}
+
+.hero-text {
+  max-width: 22em;
+  margin: clamp(20px, 2.4vw, 36px) 0 0;
+  color: var(--muted);
   font-size: var(--text-lg);
   font-style: italic;
-  color: var(--muted);
+  line-height: 1.45;
 }
 
-/* =========================================
-   BUTTONS AND LINKS
-========================================= */
-
-.button {
-  display: inline-block;
-  padding: 15px 28px;
-  border: 1px solid var(--ink);
-  border-radius: 1px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  letter-spacing: 0.03em;
-  line-height: 1.3;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
-}
-
-.button:hover {
-  background: transparent;
-  color: var(--ink);
-}
-
-.button-quiet {
-  background: transparent;
-  color: var(--ink);
-}
-
-.button-quiet:hover {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-.button-light {
-  border-color: var(--on-ink);
-  background: var(--on-ink);
-  color: var(--ink);
-}
-
-.button-light:hover {
-  background: transparent;
-  color: var(--on-ink);
-}
-
-.text-link {
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.35em;
-}
-
-.text-link:hover,
-.service:hover .text-link {
-  text-decoration-thickness: 2px;
-}
-
-.button-row {
-  margin-top: 36px;
+.hero-actions {
   display: flex;
-  align-items: center;
-  gap: 28px;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-top: clamp(28px, 3vw, 44px);
+}
+
+.hero-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.hero-photo .photo {
+  object-position: 50% 30%;
 }
 
 /* =========================================
-   SECTIONS
+   HOME: RECENT WORK
+   Covers side by side at one shared height, each as wide as its shape
+   (config/gallery.js printRow).
 ========================================= */
 
-.section {
-  width: 100%;
-  max-width: calc(var(--max) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: var(--space-section) var(--gutter);
-}
-
-.section-alt {
-  max-width: none;
-  padding-left: max(var(--gutter), (100% - var(--max)) / 2);
-  padding-right: max(var(--gutter), (100% - var(--max)) / 2);
-  background: var(--paper-deep);
-}
-
-.section-heading {
-  max-width: 46rem;
-  margin-bottom: var(--space-block);
-}
-
-.section-title {
-  max-width: 18em;
-  margin-bottom: var(--space-block);
+.recent {
+  padding: clamp(48px, 6vw, 96px) 0 var(--section);
 }
 
 .section-head {
-  margin-bottom: var(--space-block);
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px 32px;
-  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-bottom: clamp(28px, 3.5vw, 56px);
 }
 
-.section-head .section-title {
-  margin-bottom: 0;
+.print-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
 }
 
-.section-intro {
-  max-width: var(--measure);
-  font-size: var(--text-lg);
-  color: var(--muted);
+.print {
+  --r: 0.8;
+
+  flex: var(--r) var(--r) 0;
+  min-width: 0;
+  max-width: calc(60vh * var(--r));
 }
 
-.prose {
-  max-width: var(--measure);
+.print.is-square {
+  --r: 1;
 }
 
-.large-copy {
-  max-width: var(--measure);
-  margin-bottom: 32px;
-  font-size: var(--text-lg);
+.print.is-landscape {
+  --r: 1.5;
 }
 
-/* Inner pages: the header rule already separates, so the first section sits closer. */
-.page-header + main > .section:first-child {
-  padding-top: clamp(48px, 7vw, 96px);
-}
-
-/* Photo beside text (home and about intro). */
-.split {
+.print a {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(40px, 7vw, 104px);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
+  text-decoration: none;
 }
 
-.portrait-frame {
-  aspect-ratio: 4 / 5;
+.print-photo {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / -1;
+  aspect-ratio: var(--r);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+
+.print-photo .photo,
+.index-strip img {
+  transition:
+    opacity 0.35s ease,
+    filter 0.35s ease;
+}
+
+.print-name {
+  font-size: var(--h3);
+  line-height: 1.2;
+}
+
+.print-count,
+.index-count,
+.gallery-count {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-sm);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Pointing at one print quiets the others. */
+.print-row:has(a:hover, a:focus-visible)
+  .print
+  a:not(:hover, :focus-visible)
+  .photo {
+  opacity: 0.45;
+}
+
+.print a:hover .print-name {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 /* =========================================
-   HOME: SERVICES AND RECENT WORK
+   HOME: SESSIONS
+   A photo and the session in a few lines, side by side in the frame.
 ========================================= */
 
-.service-grid {
+.sessions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(32px, 5vw, 72px);
-  align-items: start;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  column-gap: var(--gap);
+  padding: var(--section) 0;
 }
 
-.service {
-  display: block;
-  text-decoration: none;
-}
-
-.service:nth-child(2) {
-  margin-top: clamp(0px, 8vw, 112px);
-}
-
-.service-photo {
+.sessions-photo {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / span 6;
   aspect-ratio: 5 / 4;
-  margin-bottom: 28px;
+  overflow: hidden;
 }
 
-.service h3 {
-  margin-bottom: 4px;
+.sessions-text {
+  grid-column: 8 / -1;
 }
 
-.service-meta {
-  margin-bottom: 14px;
-  font-style: italic;
+.sessions-price {
+  margin: 0.15em 0 0.35em;
+  font-size: var(--h2);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+}
+
+.sessions-text p:not(.sessions-price, .sessions-price-small) {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.sessions-more {
+  margin-top: clamp(32px, 4vw, 56px);
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.sessions-price-small {
+  margin: 0.35em 0 0.8em;
   color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-ui);
 }
 
-.mini-gallery {
+/* =========================================
+   HOME: HELLO
+   A small, close portrait beside a few lines set like a letter.
+========================================= */
+
+.hello {
   display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) minmax(0, 4fr);
-  gap: clamp(16px, 2.5vw, 32px);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: end;
+  column-gap: var(--gap);
+  padding: var(--section) 0;
 }
 
-a.frame {
-  display: block;
+.hello-photo {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / span 3;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+
+.hello-text {
+  grid-column: 5 / span 6;
+  max-width: 30em;
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+
+.hello-text h2 {
+  margin-bottom: 0.6em;
+}
+
+/* =========================================
+   PORTFOLIO INDEX
+   One line per gallery: its name and size, then its first frames at their
+   own shapes, inside the frame.
+========================================= */
+
+.index-section {
+  padding: 0 var(--side);
+}
+
+.index {
+  border-top: 1px solid var(--rule);
+}
+
+.index li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.index-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  column-gap: var(--gap);
+  padding: clamp(20px, 2.4vw, 32px) 0;
   text-decoration: none;
 }
 
-a.frame:hover .frame-caption {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.35em;
+.index-name {
+  grid-column: 1;
+  font-size: var(--h3);
+  line-height: 1.2;
 }
 
-.frame figcaption,
-.frame-caption {
-  display: block;
+.index-count {
+  grid-column: 1;
   margin-top: 12px;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  letter-spacing: 0.02em;
+}
+
+.index-strip {
+  display: flex;
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  gap: 8px;
+  height: clamp(130px, 13vw, 220px);
+  overflow: hidden;
+}
+
+.index-strip img {
+  flex: none;
+  width: auto;
+  height: 100%;
+}
+
+.index:has(.index-row:hover, .index-row:focus-visible)
+  .index-row:not(:hover, :focus-visible)
+  img {
+  opacity: 0.4;
+}
+
+.index-row:hover .index-name {
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+
+/* =========================================
+   GALLERY PAGES
+   Plates in Miranda's order (config/gallery.js): a landscape spans the
+   frame, pairs meet in the middle, lone portraits alternate sides at full
+   height with every third set smaller. Every photo is whole and at most
+   88vh tall; object-position keeps it on its side of the box.
+========================================= */
+
+.gallery-header .page-intro {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: clamp(16px, 2vw, 32px);
+}
+
+.gallery-up {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-bottom: clamp(20px, 3vw, 40px);
+}
+
+.gallery-header h1 {
+  grid-column: 1;
+}
+
+.gallery-count {
+  grid-column: 2;
+  margin: 0;
+}
+
+.plates {
+  display: grid;
+  row-gap: clamp(56px, 8vw, 128px);
+  padding: 0 var(--side) var(--section);
+}
+
+.gallery-row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  column-gap: var(--gap);
+}
+
+.gallery-photo {
+  margin: 0;
+}
+
+.gallery-photo .photo-natural {
+  width: 100%;
+  height: auto;
+  max-height: 88vh;
+  object-fit: contain;
+}
+
+.place-wide .gallery-photo {
+  grid-column: 1 / -1;
+}
+
+.place-start .gallery-photo {
+  grid-column: 1 / span 7;
+}
+
+.place-start .photo-natural {
+  object-position: left bottom;
+}
+
+.place-end .gallery-photo {
+  grid-column: 6 / span 7;
+}
+
+.place-end .photo-natural,
+.is-pair .gallery-photo:first-child .photo-natural {
+  object-position: right bottom;
+}
+
+.place-intimate .gallery-photo {
+  grid-column: 6 / span 5;
+}
+
+.place-intimate .photo-natural {
+  max-height: 60vh;
+  object-position: left bottom;
+}
+
+.is-pair .gallery-photo:first-child {
+  grid-column: 1 / span 6;
+}
+
+.is-pair .gallery-photo:last-child {
+  grid-column: 7 / span 6;
+}
+
+.is-pair .gallery-photo:last-child .photo-natural {
+  object-position: left bottom;
+}
+
+.gallery-photo figcaption {
+  margin-top: 12px;
   color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-sm);
 }
 
-.frame-photo {
-  aspect-ratio: 3 / 4;
+.place-end figcaption,
+.is-pair .gallery-photo:first-child figcaption {
+  text-align: right;
 }
 
-.mini-gallery .frame:first-child .frame-photo {
-  aspect-ratio: 4 / 5;
+.gallery-next {
+  padding: 0 var(--side) var(--section);
+}
+
+.gallery-next a {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  text-decoration: none;
+}
+
+.gallery-next-label {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+}
+
+.gallery-next-name {
+  font-size: var(--h2);
+  line-height: 1.1;
+  text-decoration-line: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+  transition: text-decoration-color 0.2s ease;
+}
+
+.gallery-next a:hover .gallery-next-name {
+  text-decoration-color: currentcolor;
 }
 
 /* =========================================
    ABOUT
 ========================================= */
 
-.story-section {
+.intro-section {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(40px, 7vw, 104px);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  column-gap: var(--gap);
+  padding: 0 var(--side) var(--section);
 }
 
-.story-section .prose {
+.intro-photo {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1 / span 5;
+  width: 100%;
+  max-width: 68vh;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+}
+
+.intro-text {
+  grid-column: 7 / -1;
+  max-width: 30em;
   font-size: var(--text-lg);
+  line-height: 1.55;
 }
 
-.expect-grid {
-  list-style: none;
+.name-section {
+  padding: var(--section) 0;
+}
+
+.name-story {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(32px, 4vw, 56px);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
 }
 
-.expect-step {
-  padding-top: 24px;
-  border-top: 1px solid var(--ink);
+.name-story h2 {
+  grid-column: 1 / span 5;
 }
 
-.step-number {
-  display: block;
-  font-size: 2.5rem;
-  line-height: 1;
-  font-style: italic;
+.name-story p {
+  grid-column: 7 / span 6;
+  max-width: 32em;
+  font-size: var(--text-lg);
+  line-height: 1.55;
+}
+
+.name-story h2 + p {
+  grid-row: 1;
+}
+
+.expect-section {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  column-gap: var(--gap);
+  padding: var(--section) 0;
+}
+
+.expect-head {
+  grid-column: 1 / span 5;
+}
+
+.expect-head h2 {
+  margin-bottom: 0.5em;
+}
+
+.expect-head p {
+  max-width: 26em;
   color: var(--muted);
+  font-size: var(--text-lg);
+  line-height: 1.5;
 }
 
-.expect-step h3 {
-  margin: 20px 0 12px;
+.expect-list {
+  grid-column: 7 / -1;
+  counter-reset: step;
+}
+
+/* The steps happen in this order, so they are numbered. */
+.expect-list li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  padding: 28px 0 24px;
+  border-top: 1px solid var(--rule);
+  counter-increment: step;
+}
+
+.expect-list li::before {
+  grid-row: 1 / span 3;
+  color: var(--muted);
+  font-size: var(--h3);
+  font-style: italic;
+  line-height: 1.2;
+  content: counter(step);
+}
+
+.expect-list h3 {
+  margin-bottom: 0.4em;
+}
+
+.expect-list p {
+  max-width: 34em;
+  margin: 0;
 }
 
 /* =========================================
-   PRICING
+   PRICING AND COMMERCIAL
+   Each fact once: the two sessions side by side with only what differs,
+   then what both include. The prices are the page's type moment.
 ========================================= */
 
-.pricing-grid {
+.price-section {
+  padding: 0 var(--side) var(--section);
+}
+
+.sessions-compare {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(32px, 6vw, 96px);
-}
-
-.pricing-card {
-  padding-top: 28px;
-  border-top: 1px solid var(--ink);
-}
-
-.pricing-name {
-  margin-bottom: 20px;
-  font-size: var(--text-h3);
-  line-height: 1.25;
-}
-
-.price {
-  font-size: clamp(3.5rem, 7vw, 5.5rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: lining-nums;
-}
-
-.price-subtitle {
-  margin: 10px 0 28px;
-  font-style: italic;
-  color: var(--muted);
-}
-
-.package-list {
-  margin: 0 0 36px;
-  list-style: none;
-}
-
-.package-list li {
-  padding: 11px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.package-list li:first-child {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 56px var(--gap);
+  padding-top: clamp(32px, 4vw, 64px);
   border-top: 1px solid var(--rule);
 }
 
-.pricing-notes {
-  max-width: var(--measure);
-  margin-top: var(--space-section);
+.session {
+  grid-column: span 4;
 }
 
-.pricing-notes h3 {
-  margin-bottom: 12px;
+.session-name {
+  font-size: var(--h3);
+}
+
+.session-length {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+}
+
+.session-price {
+  margin: clamp(16px, 2.5vw, 40px) 0 clamp(20px, 2.5vw, 36px);
+  font-size: var(--price);
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.session-facts {
+  margin-bottom: 32px;
+}
+
+.session-facts li,
+.session-shared li {
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.session-facts li:last-child,
+.session-shared li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.session-shared {
+  grid-column: 10 / span 3;
+}
+
+.session-shared h2,
+.pricing-notes h2,
+.price-list h2,
+.price-list h3 {
+  margin-bottom: 0.8em;
+  font-size: var(--h3);
+}
+
+.pricing-notes {
+  max-width: 36em;
+  margin-top: clamp(48px, 5vw, 80px);
+}
+
+.session-shared .pricing-notes {
+  font-size: var(--text-ui);
+  line-height: 1.55;
 }
 
 .commercial-promo {
-  padding: var(--space-block) max(var(--gutter), (100% - var(--max)) / 2);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 40px;
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
-.commercial-promo div {
-  max-width: 40rem;
+  padding: var(--section) 0;
 }
 
 .commercial-promo h2 {
-  margin-bottom: 14px;
+  max-width: 14em;
+  margin-bottom: 0.5em;
 }
 
 .commercial-promo p {
-  color: var(--on-ink-muted);
-}
-
-/* =========================================
-   COMMERCIAL
-========================================= */
-
-.commercial-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(40px, 7vw, 104px);
-  align-items: start;
+  max-width: 34em;
 }
 
 .commercial-layout {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: clamp(40px, 7vw, 104px);
-  align-items: start;
-}
-
-.process-list {
-  margin-top: 40px;
-}
-
-.process-step {
-  display: grid;
-  grid-template-columns: 56px 1fr;
-  gap: 20px;
-  padding: 32px 0;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 64px var(--gap);
+  padding-top: clamp(32px, 4vw, 64px);
   border-top: 1px solid var(--rule);
 }
 
-.process-step h3 {
-  margin-bottom: 8px;
+.commercial-layout > div:first-child {
+  grid-column: 1 / span 6;
+}
+
+.commercial-layout .expect-list {
+  margin: 32px 0 40px;
 }
 
 .process-price {
-  font-style: italic;
+  font-family: var(--sans);
+  font-size: var(--text-ui);
 }
 
-.commercial-package-box {
-  padding: clamp(28px, 4vw, 48px);
-  background: var(--paper);
+.price-list {
+  grid-column: 8 / -1;
 }
 
-.commercial-package-box h2 {
-  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+.price-list dl {
+  margin: 0 0 48px;
 }
 
-.commercial-price-row {
+.price-list dl div {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
   gap: 24px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--rule);
 }
 
-.commercial-price-row strong {
-  font-size: var(--text-lg);
-  font-weight: normal;
+.price-list dd {
+  margin: 0;
   font-variant-numeric: lining-nums tabular-nums;
-}
-
-.commercial-includes {
-  margin-top: 40px;
-}
-
-.commercial-includes h3 {
-  margin-bottom: 14px;
-  font-size: var(--text-lg);
-}
-
-.commercial-includes .package-list {
-  margin-bottom: 0;
-}
-
-/* =========================================
-   PORTFOLIO (two columns, right column offset; reads in DOM order)
-========================================= */
-
-.portfolio-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(32px, 4vw, 56px) clamp(20px, 3vw, 40px);
-  padding-bottom: clamp(48px, 7vw, 96px);
-}
-
-.portfolio-grid .frame-photo {
-  aspect-ratio: 4 / 5;
-}
-
-.portfolio-grid .frame:nth-child(even) {
-  transform: translateY(clamp(48px, 7vw, 96px));
-}
-
-/* =========================================
-   GALLERY PAGES (one column, each photo at its own shape, never cropped;
-   width/height attributes reserve the space, so nothing shifts on load)
-========================================= */
-
-.gallery-photos {
-  display: grid;
-  justify-items: center;
-  gap: clamp(48px, 7vw, 96px);
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.gallery-photo {
-  width: 100%;
-}
-
-.gallery-photo.is-portrait {
-  width: min(100%, 640px, 64vh);
-}
-
-.gallery-photo.is-square {
-  width: min(100%, 760px, 80vh);
-}
-
-.photo-natural {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: var(--placeholder);
-}
-
-.gallery-photo figcaption {
-  margin-top: 12px;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  letter-spacing: 0.02em;
-  color: var(--muted);
-}
-
-.gallery-back {
-  margin-top: clamp(48px, 7vw, 96px);
-  text-align: center;
 }
 
 /* =========================================
@@ -895,33 +1090,53 @@ a.frame:hover .frame-caption {
 
 .booking-section {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(40px, 7vw, 104px);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: start;
+  gap: 48px var(--gap);
+  margin: 0 var(--side);
+  padding: clamp(32px, 4vw, 64px) 0 var(--section);
+  border-top: 1px solid var(--rule);
 }
 
-.booking-intro {
+.booking-aside {
   position: sticky;
   top: 32px;
+  grid-column: 1 / span 4;
+  max-width: 24em;
+}
+
+.booking-aside h2 {
+  margin-bottom: 0.6em;
+  font-size: var(--h3);
+}
+
+.booking-aside p {
+  color: var(--muted);
 }
 
 .booking-form {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  grid-column: 6 / -1;
+  gap: 32px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px clamp(24px, 3vw, 48px);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .form-group label,
 .required-legend {
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
+  font-family: var(--sans);
+  font-size: var(--text-ui);
 }
 
 .booking-form input,
@@ -933,9 +1148,10 @@ a.frame:hover .frame-caption {
   border-bottom: 1px solid var(--field-line);
   border-radius: 0;
   background: transparent;
-  color: var(--ink);
-  font-family: var(--font-serif);
+  color: var(--fg);
+  font-family: var(--serif);
   font-size: var(--text-base);
+  line-height: 1.5;
 }
 
 .booking-form ::placeholder {
@@ -946,29 +1162,45 @@ a.frame:hover .frame-caption {
 .booking-form input:focus,
 .booking-form select:focus,
 .booking-form textarea:focus {
-  outline: 2px solid var(--ink);
+  border-bottom-color: var(--fg);
+  outline: 2px solid var(--fg);
   outline-offset: 2px;
-  border-bottom-color: var(--ink);
+}
+
+/* Selects draw their own inner padding; reset it so a select lines up with
+   the input beside it (text start and underline). */
+.booking-form select {
+  height: calc(1.5em + 24px + 1px);
+  padding-block: 0;
+  padding-inline: 0;
 }
 
 .booking-form textarea {
-  min-height: 150px;
+  min-height: 170px;
   resize: vertical;
 }
 
-.submit-button {
-  width: fit-content;
+.form-submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 40px;
   margin-top: 8px;
 }
 
+.submit-button {
+  flex: none;
+}
+
 .submit-button:disabled {
-  opacity: 0.6;
   cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .form-status {
   margin: 0;
-  font-size: 0.95rem;
+  font-family: var(--sans);
+  font-size: var(--text-ui);
 }
 
 .form-status.error {
@@ -980,19 +1212,23 @@ a.frame:hover .frame-caption {
   display: none;
 }
 
-.form-note,
 .privacy-note {
+  flex: 1 1 22em;
+  max-width: 36em;
   margin: 0;
-  font-size: var(--text-sm);
   color: var(--muted);
-}
-
-.required-legend {
-  margin: 0;
+  font-family: var(--sans);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
 .privacy-note a {
   text-decoration: underline;
+}
+
+.required-legend {
+  margin: 0;
+  color: var(--muted);
 }
 
 .required-mark {
@@ -1000,34 +1236,32 @@ a.frame:hover .frame-caption {
 }
 
 /* =========================================
-   CLOSING CTA
+   THANK YOU
 ========================================= */
 
-.cta-section {
-  padding: var(--space-section) var(--gutter);
-  background: var(--ink);
-  color: var(--on-ink);
+.thank-you {
+  display: grid;
+  align-content: center;
+  min-height: calc(100svh - 120px);
+  padding: var(--pad) var(--side) var(--section);
 }
 
-.cta-inner {
-  max-width: var(--max);
-  margin: 0 auto;
+.thank-you-content {
+  max-width: 40em;
 }
 
-.cta-inner h2 {
-  max-width: 14em;
+.thank-you-content h1 {
+  margin-bottom: 0.4em;
 }
 
-.cta-inner p {
-  max-width: 32em;
-  margin-bottom: 32px;
+.thank-you-message {
   font-size: var(--text-lg);
-  font-style: italic;
-  color: var(--on-ink-muted);
+  line-height: 1.5;
 }
 
-.cta-inner h2 + .button {
-  margin-top: 16px;
+.thank-you-note {
+  margin-bottom: 40px;
+  color: var(--muted);
 }
 
 /* =========================================
@@ -1035,226 +1269,301 @@ a.frame:hover .frame-caption {
 ========================================= */
 
 .site-footer {
-  padding: var(--space-block) var(--gutter) 32px;
+  padding: 0 var(--side) clamp(24px, 3vw, 40px);
+  font-family: var(--sans);
+  font-size: var(--text-sm);
 }
 
-.footer-inner,
-.footer-legal {
-  max-width: var(--max);
-  margin: 0 auto;
-}
-
-.footer-inner {
+.footer-invite {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px 48px;
+  border-top: 1px solid var(--rule);
   flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px 64px;
+  padding: clamp(56px, 7vw, 112px) 0;
+}
+
+.footer-invite-line {
+  margin: 0 0 0.35em;
+  font-family: var(--serif);
+  font-size: var(--h2);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.footer-invite-text {
+  max-width: 28em;
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+}
+
+.footer-base {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 16px 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
 }
 
 .footer-name {
-  margin-bottom: 2px;
-  font-size: var(--text-lg);
+  margin: 0;
 }
 
 .footer-tagline {
-  font-style: italic;
+  margin-left: 0.6em;
   color: var(--muted);
+  font-family: var(--serif);
+  font-size: var(--text-ui);
+  font-style: italic;
 }
 
 .footer-links {
   display: flex;
-  gap: 8px 28px;
   flex-wrap: wrap;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
+  gap: 8px 28px;
 }
 
 .footer-links a {
   text-decoration: none;
-}
-
-.footer-links a:hover {
-  text-decoration: underline;
   text-underline-offset: 0.35em;
 }
 
+.footer-links a:hover {
+  text-decoration-line: underline;
+}
+
 .footer-legal {
-  margin-top: 48px;
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  letter-spacing: 0.02em;
+  margin: 0;
   color: var(--muted);
 }
 
 /* =========================================
-   THANK YOU
+   MOTION
+   None beyond hover states: nothing animates on load or between pages.
 ========================================= */
 
-.thank-you {
-  padding: var(--space-section) var(--gutter);
-}
-
-.thank-you-content {
-  max-width: var(--max);
-  margin: 0 auto;
-}
-
-.thank-you-content h1 {
-  margin-bottom: 32px;
-}
-
-.thank-you-message {
-  max-width: 30em;
-  font-size: var(--text-lg);
-}
-
-.thank-you-note {
-  max-width: 34em;
-  color: var(--muted);
-}
-
-.thank-you-content .tonal-scale {
-  margin-top: var(--space-block);
-}
-
 /* =========================================
-   TABLET
+   RESPONSIVE
 ========================================= */
 
 @media (width <= 950px) {
-  .split,
-  .story-section,
-  .commercial-intro,
-  .commercial-layout,
-  .booking-section {
-    grid-template-columns: 1fr;
-  }
-
-  .split-photo {
-    max-width: 520px;
-  }
-
-  .booking-intro {
-    position: static;
-  }
-
-  .expect-grid {
-    grid-template-columns: 1fr;
-    max-width: var(--measure);
-  }
-
-  .commercial-promo {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  /* The logo and six inline links need about 880px; below that the logo and
-     the Book Now button wrap, so the menu collapses here (not at 800px). */
   .nav-toggle {
     display: block;
   }
 
+  /* The open menu covers the screen in the page's ground, links set
+     large; the logo and toggle stay above it. */
   .nav-links {
-    position: absolute;
-    top: 100%;
-    left: calc(-1 * var(--gutter));
-    right: calc(-1 * var(--gutter));
+    position: fixed;
+    inset: 0;
+    z-index: 1;
     display: none;
     flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0 var(--gutter) 24px;
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-    font-size: 1.05rem;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 112px var(--pad) 40px;
+    overflow-y: auto;
+    background-color: var(--ground);
+    font-family: var(--serif);
+    font-size: clamp(2rem, 1.4rem + 3vw, 3rem);
+    line-height: 1.2;
   }
 
   .nav-links.open {
     display: flex;
   }
 
-  .nav-links a {
-    padding: 14px 0;
-    border-top: 1px solid var(--rule);
+  .nav-links .nav-book {
+    margin-top: 24px;
+    padding: 12px 22px;
+    font-family: var(--sans);
+    font-size: var(--text-base);
   }
 
-  .nav-links a.nav-book {
-    margin-top: 16px;
-    padding: 14px 18px;
-    text-align: center;
-  }
-}
-
-/* =========================================
-   SINGLE-COLUMN LAYOUTS
-========================================= */
-
-@media (width <= 800px) {
-  .hero-grid {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    padding-top: 24px;
+  body:has(.nav-links.open) {
+    overflow: hidden;
   }
 
-  .hero-photo {
-    min-height: 0;
-    aspect-ratio: 4 / 5;
+  .session {
+    grid-column: span 6;
   }
 
-  .hero-copy .tonal-scale {
-    margin-top: 48px;
+  .session-shared {
+    grid-column: 1 / span 6;
   }
 
-  .service-grid,
-  .pricing-grid {
-    grid-template-columns: 1fr;
+  .booking-aside {
+    position: static;
+    grid-column: 1 / -1;
   }
 
-  .service:nth-child(2) {
-    margin-top: 0;
+  .booking-form {
+    grid-column: 1 / -1;
   }
 
-  .mini-gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mini-gallery .frame:first-child {
+  .commercial-layout > div:first-child,
+  .price-list {
     grid-column: 1 / -1;
   }
 }
 
-/* =========================================
-   SMALL MOBILE
-========================================= */
-
-@media (width <= 600px) {
-  .logo {
-    font-size: 1.05rem;
+@media (width <= 800px) {
+  .page-intro h1,
+  .page-lede {
+    grid-column: 1 / -1;
   }
 
-  .portfolio-grid {
-    grid-template-columns: 1fr;
+  .page-lede {
+    margin-top: 24px;
+  }
+
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
     padding-bottom: 0;
   }
 
-  .portfolio-grid .frame:nth-child(even) {
-    transform: none;
+  .hero-photo {
+    order: -1;
+    height: min(60svh, 112vw);
   }
 
-  .commercial-price-row {
-    flex-direction: column;
-    gap: 2px;
+  .hero-copy {
+    padding: 32px 0 56px;
   }
 
-  .process-step {
-    grid-template-columns: 40px 1fr;
+  .hero-fact {
+    margin-bottom: 0;
+  }
+
+  .hero h1 {
+    margin-top: 20px;
+    font-size: var(--display);
+  }
+
+  .sessions-photo,
+  .sessions-text {
+    grid-column: 1 / -1;
+  }
+
+  .sessions-text {
+    margin-top: 32px;
+  }
+
+  .hello-photo {
+    grid-column: 1 / span 7;
+    margin-bottom: 40px;
+  }
+
+  .hello-text,
+  .intro-photo,
+  .intro-text,
+  .name-story h2,
+  .name-story p,
+  .expect-head,
+  .expect-list {
+    grid-column: 1 / -1;
+  }
+
+  .intro-photo {
+    margin-bottom: 40px;
+  }
+
+  .name-story h2 {
+    margin-bottom: 0.6em;
+  }
+
+  .name-story h2 + p {
+    grid-row: auto;
+  }
+
+  .expect-head {
+    margin-bottom: 32px;
+  }
+
+  .index-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    row-gap: 16px;
+  }
+
+  .index-name {
+    grid-column: 1;
+  }
+
+  .index-count {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+  }
+
+  .index-strip {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .place-start .gallery-photo,
+  .place-end .gallery-photo {
+    grid-column: 1 / -1;
+  }
+
+  .place-intimate .gallery-photo {
+    grid-column: 4 / -1;
+  }
+
+  .footer-base {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.nowrap {
-  white-space: nowrap;
+@media (width <= 600px) {
+  .print-row {
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  .print {
+    width: 100%;
+    max-width: none;
+  }
+
+  .index-strip {
+    height: 132px;
+  }
+
+  .is-pair .gallery-photo:first-child,
+  .is-pair .gallery-photo:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .is-pair .gallery-photo:first-child {
+    margin-bottom: 40px;
+  }
+
+  .is-pair .gallery-photo .photo-natural {
+    object-position: center bottom;
+  }
+
+  .session {
+    grid-column: 1 / -1;
+  }
+
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .footer-invite .button,
+  .hero-actions .button {
+    width: 100%;
+  }
+
+  .footer-tagline {
+    display: block;
+    margin: 4px 0 0;
+  }
 }

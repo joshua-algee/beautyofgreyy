@@ -4,14 +4,14 @@
 
 const navToggle = document.querySelector(".nav-toggle");
 const navLinks = document.querySelector(".nav-links");
+// The toggle always reads "Menu": its open state is aria-expanded (and its
+// style), so the visible text and the accessible name never disagree.
 
 if (navToggle && navLinks) {
   navToggle.addEventListener("click", () => {
     const isOpen = navLinks.classList.toggle("open");
 
     navToggle.setAttribute("aria-expanded", isOpen);
-
-    navToggle.textContent = isOpen ? "✕" : "☰";
   });
 
   document.addEventListener("keydown", (event) => {
@@ -20,8 +20,6 @@ if (navToggle && navLinks) {
     navLinks.classList.remove("open");
 
     navToggle.setAttribute("aria-expanded", "false");
-
-    navToggle.textContent = "☰";
 
     navToggle.focus();
   });
@@ -33,8 +31,6 @@ if (navToggle && navLinks) {
       navLinks.classList.remove("open");
 
       navToggle.setAttribute("aria-expanded", "false");
-
-      navToggle.textContent = "☰";
     });
   });
 }
@@ -72,9 +68,10 @@ async function errorMessage(response) {
   return GENERIC_ERROR;
 }
 
-/* Preselect selects from the query string (e.g. ?type=Commercial&package=
-   Full+Session). Each select names its parameter in data-prefill-param.
-   Only a value matching one of the select's own options is applied;
+/* Preselect selects from the query string (e.g. ?package=Full+Session).
+   Each select names its parameter in data-prefill-param. Only a value
+   matching one of the select's own options is applied; unknown parameters
+   (including the retired ?type=) and
    anything else is ignored. The visitor can still change it. */
 function prefillFromQuery() {
   const params = new URLSearchParams(window.location.search);

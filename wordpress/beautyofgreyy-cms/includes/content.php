@@ -18,8 +18,8 @@ const BOG_GALLERIES = array(
 const BOG_SLOTS = array(
 	'hero'               => array( 'Homepage hero', 'The large photo beside the headline at the top of the homepage. A tall (portrait) photo works best, about 4:5.' ),
 	'about'              => array( 'About portrait', 'Your portrait on the About page and in the homepage introduction. Tall (portrait), about 4:5. Give it alt text, for example "Miranda smiling, holding her camera".' ),
-	'portrait-service'   => array( 'Portrait sessions photo', 'The homepage card that links to portrait pricing. Wide (landscape), about 5:4.' ),
-	'commercial-service' => array( 'Commercial photo', 'The homepage card that links to commercial pricing. Wide (landscape), about 5:4.' ),
+	'portrait-service'   => array( 'Portrait sessions photo', 'The large photo in the homepage sessions section, beside the portrait pricing link. Wide (landscape), about 5:4.' ),
+	'commercial-service' => array( 'Commercial photo', 'Not shown on the website while commercial photography is switched off. Keep it for later: it returns to the homepage when commercial work does. Wide (landscape), about 5:4.' ),
 );
 
 const BOG_EMPTY_GALLERY = '<!-- wp:gallery {"linkTo":"none"} -->' . "\n" .

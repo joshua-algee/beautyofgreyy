@@ -23,6 +23,7 @@ import {
   startMockWp,
 } from "./helpers/mock-wp.js";
 import { renderPhoto, IMAGE_OPTIONS } from "../config/photos.js";
+import { localBuildEnv } from "./helpers/build-env.js";
 
 test.skip(({ isMobile }) => isMobile, "build-level checks run once");
 test.describe.configure({ timeout: 180_000 });
@@ -39,7 +40,7 @@ async function build(env, out = mkdtempSync(join(tmpdir(), "cms-site-"))) {
       process.execPath,
       ["node_modules/@11ty/eleventy/cmd.cjs", `--output=${out}`, "--quiet"],
       {
-        env: { ...process.env, BOOKING_URL: "", SITE_ENV: "", ...env },
+        env: localBuildEnv(env),
       },
     );
   } catch (err) {
@@ -159,17 +160,116 @@ test("empty galleries are omitted; covers fall back to the first photo", async (
   await mock.close();
 });
 
-test("home omits the Recent work section when no featured gallery has photos", async () => {
+test("no page links to a gallery that was omitted, and populated ones are linked", async () => {
   const { state, mock, photo, env } = await setup();
-  // Only a gallery that is not featured on the home page has photos.
-  state.galleries[1] = gallery("couples", [await photo(120, 80)]);
+  state.galleries[0] = gallery("portraits", [await photo(120, 80)]);
+  state.galleries[3] = gallery("graduation", [await photo(80, 120)]);
+  // A draft or deleted gallery looks the same as an empty one to the build.
+  state.galleries[1] = gallery("couples", []);
   const out = await build(env);
 
-  const home = read(out, "index.html");
-  expect(home).not.toContain("Recent work");
-  expect(home).not.toContain("mini-gallery");
-  expect(home).not.toContain("View the full portfolio");
-  expect(home).toContain("Want to set up a shoot?"); // rest of the page intact
+  const built = new Set(readdirSync(out).filter((f) => f.endsWith(".html")));
+  expect([...built].filter((f) => f.startsWith("portfolio-")).sort()).toEqual([
+    "portfolio-graduation.html",
+    "portfolio-portraits.html",
+  ]);
+  for (const file of built) {
+    const html = read(out, file);
+    for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+      if (/^(?:[a-z]+:|#|\/\/)/i.test(href)) continue; // external, mailto, anchor
+      const target = href.split(/[?#]/)[0];
+      expect(built.has(target), `${file} links to missing ${href}`).toBe(true);
+    }
+  }
+  await mock.close();
+});
+
+test("home Recent work fills its row from whatever galleries have photos (1, 2 and 3)", async () => {
+  const { state, mock, photo, env } = await setup();
+  /** Gallery links in the Recent work section, in order. */
+  const recent = (out) => {
+    const home = read(out, "index.html");
+    const start = home.indexOf('class="recent');
+    expect(start, "Recent work section").toBeGreaterThan(-1);
+    const section = home.slice(start, home.indexOf("</section>", start));
+    return {
+      count: section.match(/data-count="(\d)"/)?.[1],
+      links: [
+        ...section.matchAll(/<li class="print[^"]*">\s*<a href="([^"]+)"/g),
+      ].map((m) => m[1]),
+    };
+  };
+
+  // Only a gallery that is not featured on the home page has photos.
+  state.galleries[1] = gallery("couples", [await photo(120, 80)]);
+  expect(recent(await build(env))).toEqual({
+    count: "1",
+    links: ["portfolio-couples.html"],
+  });
+
+  state.galleries[3] = gallery("graduation", [await photo(80, 120)]);
+  expect(recent(await build(env))).toEqual({
+    count: "2",
+    links: ["portfolio-graduation.html", "portfolio-couples.html"],
+  });
+
+  state.galleries[5] = gallery("events", [await photo(80, 120)]);
+  expect(recent(await build(env))).toEqual({
+    count: "3",
+    links: [
+      "portfolio-graduation.html",
+      "portfolio-couples.html",
+      "portfolio-events.html",
+    ],
+  });
+  await mock.close();
+});
+
+test("a Commercial photo missing from WordPress only fails the build when commercial work is shown", async () => {
+  const { state, mock, photo, env } = await setup();
+  state.galleries[0] = gallery("portraits", [await photo(120, 80)]);
+  state.slots = state.slots.filter((s) => s.slug !== "commercial-service");
+
+  const out = await build(env); // commercial is off by default
+  expect(read(out, "index.html")).toContain("Beauty in the");
+  await expect(build({ ...env, SITE_COMMERCIAL: "true" })).rejects.toThrow(
+    /Commercial photo/,
+  );
+  await mock.close();
+});
+
+test("gallery pages pair same-shape photos in the photographer's order, never cropped", async ({
+  page,
+}) => {
+  const { state, mock, photo, env } = await setup();
+  const shapes = [
+    [80, 120, "one"],
+    [80, 120, "two"],
+    [90, 90, "three"],
+    [150, 100, "four"],
+    [80, 120, "five"],
+  ];
+  state.galleries[0] = gallery(
+    "portraits",
+    await Promise.all(shapes.map(([w, h, alt]) => photo(w, h, { alt }))),
+  );
+  const out = await build(env);
+  const html = read(out, "portfolio-portraits.html");
+  const main = html.slice(html.indexOf("<main"));
+  expect(imgs(main).map((t) => t.alt)).toEqual([
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+  ]);
+  expect(imgs(main).map(ratio)).toEqual([0.67, 0.67, 1, 1.5, 0.67]);
+  await page.setContent(main);
+  expect(
+    await page
+      .locator(".gallery-row")
+      .evaluateAll((rows) => rows.map((r) => r.querySelectorAll("img").length)),
+  ).toEqual([2, 1, 1, 1]);
   await mock.close();
 });
 
@@ -296,8 +396,8 @@ test("changing image settings produces new files", async () => {
     height: 100,
   };
   const cacheDir = mkdtempSync(join(tmpdir(), "img-opts-"));
-  const a = await renderPhoto(source, "gallery", "x", { cacheDir });
-  const b = await renderPhoto(source, "gallery", "x", {
+  const a = await renderPhoto(source, "strip", "x", { cacheDir });
+  const b = await renderPhoto(source, "strip", "x", {
     cacheDir,
     options: {
       ...IMAGE_OPTIONS,

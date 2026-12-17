@@ -11,6 +11,7 @@ import {
   resolveCmsConfig,
 } from "../config/cms.js";
 import { downloadPhoto } from "../config/cms-media.js";
+import { galleryRows } from "../config/gallery.js";
 import { makeImage } from "./fixtures/images.js";
 import {
   GALLERY_KEYS,
@@ -132,6 +133,25 @@ test.describe("fetchCmsContent", () => {
     expect(keys).not.toContain("couples");
     expect(keys).not.toContain("lifestyle");
     expect(keys).not.toContain("secret");
+    await mock.close();
+  });
+
+  test("hiding a gallery as a draft does not break the build", async () => {
+    // Anonymous WordPress never returns drafts, so a hidden gallery looks
+    // exactly like one that does not exist; it must simply be left out.
+    const { state, mock, config } = await fullState();
+    state.galleries[1].status = "draft";
+    const content = await fetchCmsContent(config);
+    expect(content.galleries.map((g) => g.key)).not.toContain("couples");
+    await mock.close();
+  });
+
+  test("no galleries at all means the plugin is missing, and stops the build", async () => {
+    const { state, mock, config } = await fullState();
+    state.galleries = [];
+    await expect(fetchCmsContent(config)).rejects.toThrow(
+      /no galleries.*wp bog install/i,
+    );
     await mock.close();
   });
 
@@ -258,6 +278,120 @@ test.describe("buildSiteContent", () => {
         galleries: [{ key: "portraits", photos: [p(1)], cover: null }],
       }),
     ).toThrow(/About portrait.*alt text/);
+  });
+
+  test("Recent work shows up to three galleries: featured first, then the rest in site order", () => {
+    const g = (key) => ({ key, photos: [p(1)], cover: null });
+    const featured = (...keys) =>
+      buildSiteContent({ slots, galleries: keys.map(g) }).featured.map(
+        (x) => x.key,
+      );
+    // Only a non-featured gallery has photos: it still fills the row.
+    expect(featured("couples")).toEqual(["couples"]);
+    expect(featured("events", "couples")).toEqual(["couples", "events"]);
+    expect(featured("graduation", "events", "lifestyle")).toEqual([
+      "graduation",
+      "lifestyle",
+      "events",
+    ]);
+    // All six: the three featured ones, in FEATURED order.
+    expect(
+      featured(
+        "portraits",
+        "couples",
+        "lifestyle",
+        "graduation",
+        "creative",
+        "events",
+      ),
+    ).toEqual(["portraits", "graduation", "creative"]);
+  });
+
+  test("the Commercial photo is required only while commercial work is shown", () => {
+    const galleries = [{ key: "portraits", photos: [p(1)], cover: null }];
+    const without = { ...slots, "commercial-service": null };
+    expect(() =>
+      buildSiteContent(
+        { slots: without, galleries },
+        { services: { commercial: false } },
+      ),
+    ).not.toThrow();
+    expect(() =>
+      buildSiteContent(
+        { slots: without, galleries },
+        { services: { commercial: true } },
+      ),
+    ).toThrow(/Commercial photo/);
+    // Without an explicit switch, every slot stays required.
+    expect(() => buildSiteContent({ slots: without, galleries })).toThrow(
+      /Commercial photo/,
+    );
+  });
+});
+
+test.describe("galleryRows", () => {
+  const ph = (id, w, h) => ({ id, width: w, height: h });
+  const rows = (...photos) =>
+    galleryRows(photos).map((r) => ({
+      layout: r.layout,
+      ids: r.photos.map((x) => x.id),
+    }));
+
+  test("pairs two consecutive photos of the same shape and a similar ratio", () => {
+    expect(
+      rows(
+        ph(1, 80, 120), // 2:3
+        ph(2, 84, 120), // within 12% of 2:3: pairs
+        ph(3, 80, 120),
+        ph(4, 150, 100), // landscapes always stand alone
+        ph(5, 100, 100),
+        ph(6, 102, 100), // two squares pair
+      ),
+    ).toEqual([
+      { layout: "pair", ids: [1, 2] },
+      { layout: "single", ids: [3] },
+      { layout: "single", ids: [4] },
+      { layout: "pair", ids: [5, 6] },
+    ]);
+    // A square beside a portrait, or 2:3 beside 4:5, would stagger: no pair.
+    expect(rows(ph(1, 100, 100), ph(2, 80, 120))).toEqual([
+      { layout: "single", ids: [1] },
+      { layout: "single", ids: [2] },
+    ]);
+    expect(rows(ph(1, 80, 120), ph(2, 80, 100))).toEqual([
+      { layout: "single", ids: [1] },
+      { layout: "single", ids: [2] },
+    ]);
+    expect(rows(ph(1, 150, 100), ph(2, 150, 100))).toEqual([
+      { layout: "single", ids: [1] },
+      { layout: "single", ids: [2] },
+    ]);
+    expect(rows()).toEqual([]);
+  });
+
+  test("keeps the photographer's order and every photo exactly once", () => {
+    const shapes = [
+      [80, 120],
+      [150, 100],
+      [100, 100],
+      [80, 120],
+      [80, 120],
+      [150, 100],
+      [90, 120],
+    ];
+    const photos = shapes.map(([w, h], i) => ph(i, w, h));
+    const flat = galleryRows(photos).flatMap((r) => r.photos.map((x) => x.id));
+    expect(flat).toEqual(photos.map((x) => x.id));
+  });
+
+  test("labels each photo's shape for sizing", () => {
+    const [pair, land] = galleryRows([
+      ph(1, 80, 120),
+      ph(2, 80, 120),
+      ph(3, 150, 100),
+    ]);
+    expect(pair.shapes).toEqual(["portrait", "portrait"]);
+    expect(land.shapes).toEqual(["landscape"]);
   });
 });
 

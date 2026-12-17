@@ -6,7 +6,6 @@ import { FORMSPREE } from "./pages.js";
 async function fillRequiredFields(page) {
   await page.getByLabel("Full Name").fill("Test Client");
   await page.getByLabel("Phone").fill("555-555-0100");
-  await page.getByLabel("Type of Shoot").selectOption("Portrait");
   await page.getByLabel("Possible Booking Dates").fill("August 20");
 }
 
@@ -102,23 +101,19 @@ test.describe("booking form behavior", () => {
     await fillRequiredFields(page);
     await page.getByLabel("Email").fill("client@example.org");
     await page.getByLabel("Location").fill("Downtown");
-    await page.getByLabel("Other Details").fill("Hello");
+    await page.getByLabel("Tell me about your shoot").fill("Hello");
     await page.getByRole("button", { name: "Send Booking Request" }).click();
     await expect(page).toHaveURL(/thank-you\.html$/);
 
     expect(body).toMatch(/name="email"\r\n\r\nclient@example\.org/);
     expect(body).toMatch(/name="_subject"\r\n\r\n[^\r]*Booking/i);
     expect(body).toMatch(/name="_gotcha"\r\n\r\n\r\n/);
-    for (const v of [
-      "Test Client",
-      "555-555-0100",
-      "Portrait",
-      "Downtown",
-      "August 20",
-      "Hello",
-    ]) {
+    for (const v of ["Test Client", "555-555-0100", "Downtown", "August 20"]) {
       expect(body).toContain(v);
     }
+    // The message carries what kind of shoot it is; there is no type field.
+    expect(body).toMatch(/name="details"\r\n\r\nHello/);
+    expect(body).not.toContain("shoot-type");
   });
 
   test("email is optional but must be valid when given", async ({ page }) => {
@@ -205,7 +200,7 @@ test.describe("booking form behavior", () => {
     }) => {
       await page.route(FORMSPREE, fulfil);
       await fillRequiredFields(page);
-      await page.getByLabel("Other Details").fill("Keep me");
+      await page.getByLabel("Tell me about your shoot").fill("Keep me");
       await page.locator("#submit-button").click();
       await expect(status(page)).toHaveText(/Something went wrong/);
       await expect(status(page)).toHaveAttribute("role", "alert");
@@ -214,7 +209,9 @@ test.describe("booking form behavior", () => {
         "true",
       );
       await expect(page.getByLabel("Full Name")).toHaveValue("Test Client");
-      await expect(page.getByLabel("Other Details")).toHaveValue("Keep me");
+      await expect(page.getByLabel("Tell me about your shoot")).toHaveValue(
+        "Keep me",
+      );
       await expect(page.locator("#submit-button")).toBeEnabled();
       await expect(page).toHaveURL(/booking\.html$/);
     });
@@ -247,13 +244,12 @@ test.describe("booking form behavior", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByLabel("Email")).toBeFocused(); // honeypot is skipped
     await page.keyboard.press("Tab");
-    await page.keyboard.type("Portrait"); // select by typing
-    await page.keyboard.press("Tab");
     await expect(page.getByLabel("Package")).toBeFocused(); // optional, skipped
     await page.keyboard.press("Tab");
-    await expect(page.getByLabel("Location")).toBeFocused();
-    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Possible Booking Dates")).toBeFocused();
     await page.keyboard.type("Soon");
+    await page.keyboard.press("Tab");
+    await expect(page.getByLabel("Location")).toBeFocused();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(page.locator("#submit-button")).toBeFocused();
@@ -262,31 +258,65 @@ test.describe("booking form behavior", () => {
   });
 });
 
+test("the form does not ask for a type of shoot", async ({ page }) => {
+  // Clients describe the shoot in their message instead.
+  await expect(page.getByLabel(/type of shoot/i)).toHaveCount(0);
+  await expect(page.locator('#booking-form [name="shoot-type"]')).toHaveCount(
+    0,
+  );
+  await expect(page.getByLabel("Tell me about your shoot")).toBeVisible();
+  await expect(page.getByLabel("Tell me about your shoot")).not.toHaveAttribute(
+    "required",
+    "",
+  );
+});
+
 test.describe("query-string prefill", () => {
-  test("?type= selects the matching shoot type, case-insensitively", async ({
+  test("?package= selects the matching package, case-insensitively", async ({
     page,
   }) => {
-    await page.goto("/booking.html?type=graduation");
-    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Graduation");
+    await page.goto("/booking.html?package=mini+session");
+    await expect(page.getByLabel("Package")).toHaveValue("Mini Session");
   });
 
   test("the visitor can change a prefilled selection", async ({ page }) => {
-    await page.goto("/booking.html?type=Couples");
-    await page.getByLabel("Type of Shoot").selectOption("Event");
-    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Event");
+    await page.goto("/booking.html?package=Mini+Session");
+    await page.getByLabel("Package").selectOption("Full Session");
+    await expect(page.getByLabel("Package")).toHaveValue("Full Session");
+  });
+
+  test("obsolete ?type= links still open a working, prefilled form", async ({
+    page,
+  }) => {
+    const errors = /** @type {string[]} */ ([]);
+    page.on("pageerror", (e) => errors.push(String(e)));
+    let body = "";
+    await page.route(FORMSPREE, (route) => {
+      body = route.request().postData() ?? "";
+      return route.fulfill({ status: 200, json: { ok: true } });
+    });
+    await page.goto("/booking.html?type=Commercial&package=Full+Session");
+    await expect(page.getByLabel("Package")).toHaveValue("Full Session");
+    await fillRequiredFields(page);
+    await page.getByRole("button", { name: "Send Booking Request" }).click();
+    await expect(page).toHaveURL(/thank-you\.html$/);
+    expect(body).not.toContain("shoot-type");
+    expect(body).not.toContain("Commercial");
+    expect(errors).toEqual([]);
   });
 
   for (const query of [
-    "type=bogus",
-    "type=",
-    "type=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
-    "type=Portrait%00",
+    "package=bogus",
+    "package=",
+    "package=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+    "package=Full%20Session%00",
+    "type=Portrait",
     "shoot-type=Portrait",
-    "unknown=Portrait",
+    "unknown=Full+Session",
   ]) {
     test(`ignores unsupported input: ?${query}`, async ({ page }) => {
       await page.goto(`/booking.html?${query}`);
-      await expect(page.getByLabel("Type of Shoot")).toHaveValue("");
+      await expect(page.getByLabel("Package")).toHaveValue("");
     });
   }
 
@@ -294,7 +324,7 @@ test.describe("query-string prefill", () => {
     page,
   }) => {
     await page.goto(
-      "/booking.html?type=Portrait&name=Jane&phone=5551234&email=a@b.co",
+      "/booking.html?package=Mini+Session&name=Jane&phone=5551234&email=a@b.co",
     );
     await expect(page.getByLabel("Full Name")).toHaveValue("");
     await expect(page.getByLabel("Phone")).toHaveValue("");
@@ -304,12 +334,7 @@ test.describe("query-string prefill", () => {
 
 test("explains how required fields are marked", async ({ page }) => {
   await expect(page.getByText("* indicates a required field")).toBeVisible();
-  for (const label of [
-    "Full Name",
-    "Phone",
-    "Type of Shoot",
-    "Possible Booking Dates",
-  ]) {
+  for (const label of ["Full Name", "Phone", "Possible Booking Dates"]) {
     await expect(page.getByLabel(label)).toHaveAttribute("required", "");
   }
   await expect(page.getByLabel("Email")).not.toHaveAttribute("required", "");
@@ -317,7 +342,7 @@ test("explains how required fields are marked", async ({ page }) => {
   // Asterisks are decorative; the required attribute carries the semantics.
   await expect(
     page.locator("#booking-form label .required-mark[aria-hidden='true']"),
-  ).toHaveCount(4);
+  ).toHaveCount(3);
 });
 
 test("privacy note names Formspree and links its privacy policy", async ({
@@ -342,12 +367,10 @@ test("privacy note names Formspree and links its privacy policy", async ({
 });
 
 test.describe("booking CTAs", () => {
-  const FULL = "booking.html?type=Portrait&package=Full+Session";
-  const MINI = "booking.html?type=Portrait&package=Mini+Session";
+  const FULL = "booking.html?package=Full+Session";
+  const MINI = "booking.html?package=Mini+Session";
 
-  test("service-specific CTAs carry their session context", async ({
-    page,
-  }) => {
+  test("session CTAs carry their package", async ({ page }) => {
     await page.goto("/pricing.html");
     await expect(
       page.getByRole("link", { name: "Book 1 Hour" }),
@@ -355,10 +378,6 @@ test.describe("booking CTAs", () => {
     await expect(
       page.getByRole("link", { name: "Book 30 Minutes" }),
     ).toHaveAttribute("href", MINI);
-    await page.goto("/commercial.html");
-    await expect(
-      page.getByRole("link", { name: "Request a Commercial Shoot" }),
-    ).toHaveAttribute("href", "booking.html?type=Commercial");
   });
 
   test("general CTAs have no session parameters", async ({ page }) => {
@@ -366,7 +385,6 @@ test.describe("booking CTAs", () => {
       "/index.html",
       "/about.html",
       "/portfolio.html",
-      "/commercial.html",
       "/pricing.html",
     ]) {
       await page.goto(path);
@@ -376,8 +394,7 @@ test.describe("booking CTAs", () => {
           as.map((a) => [a.textContent?.trim(), a.getAttribute("href")]),
         );
       for (const [text, href] of hrefs) {
-        if (/Book 1 Hour|Book 30 Minutes|Commercial Shoot/.test(text ?? ""))
-          continue;
+        if (/Book 1 Hour|Book 30 Minutes/.test(text ?? "")) continue;
         expect(href, `${path}: ${text}`).toBe("booking.html");
       }
     }
@@ -398,7 +415,6 @@ test.describe("booking CTAs", () => {
     await page.goto("/pricing.html");
     await page.getByRole("link", { name: "Book 30 Minutes" }).click();
     await expect(page).toHaveURL(/booking\.html\?/);
-    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Portrait");
     await expect(page.getByLabel("Package")).toHaveValue("Mini Session");
     await page.getByLabel("Package").selectOption("Full Session");
     await page.getByLabel("Full Name").fill("Test Client");
@@ -407,21 +423,12 @@ test.describe("booking CTAs", () => {
     await page.getByRole("button", { name: "Send Booking Request" }).click();
     await expect(page).toHaveURL(/thank-you\.html$/);
     expect(body).toMatch(/name="package"\r\n\r\nFull Session/);
-    expect(body).toMatch(/name="shoot-type"\r\n\r\nPortrait/);
+    expect(body).not.toContain("shoot-type");
     expect(page.url()).not.toContain("Test");
     expect(errors).toEqual([]);
     await expect(page.locator(".thank-you-content")).toContainText(
       /not confirmed/i,
     );
-  });
-
-  test("commercial CTA preselects Commercial", async ({ page }) => {
-    await page.goto("/commercial.html");
-    await page
-      .getByRole("link", { name: "Request a Commercial Shoot" })
-      .click();
-    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Commercial");
-    await expect(page.getByLabel("Package")).toHaveValue("");
   });
 
   test("package is optional and invalid package values are ignored", async ({
@@ -433,19 +440,13 @@ test.describe("booking CTAs", () => {
       "required",
       "",
     );
-    await expect(page.getByLabel("Type of Shoot")).toHaveValue("Portrait");
   });
 
   test("every internal booking-related link resolves", async ({
     page,
     request,
   }) => {
-    for (const path of [
-      "/pricing.html",
-      "/commercial.html",
-      "/booking.html",
-      "/thank-you.html",
-    ]) {
+    for (const path of ["/pricing.html", "/booking.html", "/thank-you.html"]) {
       await page.goto(path);
       const hrefs = await page
         .locator(

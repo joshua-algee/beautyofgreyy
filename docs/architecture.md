@@ -31,7 +31,7 @@ src/
     portfolio.11tydata.json   # tags: gallery, layout, permalink pattern
     portraits.md ...          # front matter: title, description, order, cover, images[{src, alt}]
   style.css  script.js  fonts/   # passthrough, published at the site root
-  index.njk about.njk pricing.njk commercial.njk portfolio.njk booking.njk thank-you.njk 404.njk
+  index.njk about.njk pricing.njk commercial.njk (built only while services.commercial is on) portfolio.njk booking.njk thank-you.njk 404.njk
   sitemap.xml.njk robots.txt.njk
 ```
 
@@ -78,8 +78,17 @@ The photographer manages all photography in WordPress; Eleventy, the image pipel
 - **Local stack:** Docker Compose with pinned official images (WordPress 7.2 / PHP 8.4, MySQL 8.4 LTS, WP-CLI), chosen by the user over WordPress Playground for a production-like setup.
 - Not done yet: production WordPress hosting and automatic rebuild on publish (next milestone, roadmap T20).
 
+## Services switch: commercial photography off (2026-12-17, approved)
+
+Miranda is not offering commercial photography yet. The user asked for a reversible removal that keeps all WordPress content.
+
+- **One switch:** `services.commercial` in `src/_data/site.json` (`false`), overridable with `SITE_COMMERCIAL=true|false`; resolved by `config/services.js` (strict: anything but a boolean fails the build), exposed to templates as `services`.
+- **What it controls:** the nav and footer links, the home sessions row and meta description, the pricing-page promo band, and whether `commercial.njk` is written at all (`src/commercial.11tydata.js` computes `permalink: false`; the template stays). While off, the WordPress `commercial-service` page photo is not required (`buildSiteContent(content, { services })` in `config/cms.js`); the plugin, its slot and any uploaded photo are untouched.
+- **To switch back on:** set `"commercial": true`, build, and set the Commercial photo in WordPress. `tests/services.spec.js` builds the site both ways and checks the page, links and booking path return and every link resolves.
+- The live `/commercial.html` returns 404 after the next deploy (GitHub Pages has no redirects; a 404 page is roadmap T15).
+
 ## Deployment
 
 GitHub Pages via Actions (`upload-pages-artifact` → `deploy-pages`). The custom domain is configured in repo settings; with Actions deploys the `CNAME` file is informational only. Repo Settings → Pages → Source must be **GitHub Actions** before the first merge to `main` (see [audit.md](audit.md) for the current state).
 
-**First deploy right after Phase 1** (approved by the user 2026-11-26, placeholder photos included). Why: it proves `deploy.yml` end to end and replaces the stale live build, which publishes repo files, early rather than at the end. Later merges to `main` each need fresh user approval.
+**First deploy right after Phase 1** (approved by the user 2026-11-26, placeholder photos included). Why: it proves `deploy.yml` end to end and replaces the stale live build, which publishes repo files, early rather than at the end. Later merges to `main` each need fresh user approval. The first deploy happened 2026-11-26 (PR #1); see [ci-cd.md](ci-cd.md) for the current pipeline, pinning and settings.

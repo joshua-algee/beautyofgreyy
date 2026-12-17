@@ -1,25 +1,33 @@
 ---
 layout: layouts/base.njk
 title: ""
-description: "Beautyofgreyy Photography by Miranda Grey Yax. Portrait, lifestyle, graduation, creative, event, and commercial photography."
 permalink: /index.html
+eleventyComputed:
+  description: "Beautyofgreyy Photography by Miranda Grey Yax. Portrait, couples, lifestyle, graduation, creative{{ ', event, and commercial' if services.commercial else ', and event' }} photography."
 ---
+{#- One ground throughout: a hero print, a row of covers at one height, the
+    sessions, and a short hello. -#}
 <header class="hero">
   {% include "partials/nav.njk" %}
 
   <div class="hero-grid">
     <div class="hero-copy">
-      <h1>Beauty in the <span class="nowrap">in-between.</span></h1>
+      <p class="hero-fact">
+        Portrait, couples, graduation, lifestyle{{ ", event and commercial" if services.commercial else " and event" }}
+        photography by Miranda Grey Yax.
+      </p>
+
+      <h1>Beauty <span class="nowrap">in the</span> <span class="nowrap">in-between.</span></h1>
 
       <p class="hero-text">
         Life is not always black and white. My job is to capture the Grey in
         your world.
       </p>
 
-      <a {{ booking.attrs | safe }} class="button"> Book a session </a>
+      <div class="hero-actions">
+        <a {{ booking.attrs | safe }} class="button"> Book a session </a>
 
-      <div class="tonal-scale" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        <a href="pricing.html" class="text-link"> Sessions from $125 </a>
       </div>
     </div>
 
@@ -30,109 +38,86 @@ permalink: /index.html
 </header>
 
 <main id="main">
-  <!-- ABOUT PREVIEW -->
+{%- set recent = photos.featured %}
+{%- if recent.length %}
 
-  <section class="section">
-    <div class="split">
-      <div class="split-photo portrait-frame">
-        {% photo photos.slots.about, "about" %}
-      </div>
-
-      <div class="prose">
-        <h2>Hi, I'm Miranda Grey Yax.</h2>
-
-        <p>
-          I have had a love for photography ever since I was a little girl.
-          Over the last decade, I have been honing my skills and becoming
-          more confident in my art.
-        </p>
-
-        <p>
-          Being able to capture the beauty of each unique human I meet is
-          what makes it worth it.
-        </p>
-
-        <p>
-          The name <strong>Beautyofgreyy</strong> is deeply tied to who I
-          am. "Grey" is my middle name, and the second "Y" is a nod to my
-          last name, Yax. Just like the yin-yang represented in my logo,
-          life is rarely perfectly black and white. The beauty exists in the
-          in-between, in the grey.
-        </p>
-
-        <div class="button-row">
-          <a href="about.html" class="button button-quiet"> More about me </a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SERVICES -->
-
-  <section class="section section-alt">
-    <h2 class="section-title">Let's create something worth remembering.</h2>
-
-    <div class="service-grid">
-      <a href="pricing.html" class="service">
-        <div class="service-photo">
-          {% photo photos.slots["portrait-service"], "card", "" %}
-        </div>
-
-        <h3>Portrait photography</h3>
-
-        <p class="service-meta">Sessions starting at $125</p>
-
-        <span class="text-link">View portrait pricing</span>
-      </a>
-
-      <a href="commercial.html" class="service">
-        <div class="service-photo">
-          {% photo photos.slots["commercial-service"], "card", "" %}
-        </div>
-
-        <h3>Commercial photography</h3>
-
-        <p class="service-meta">Starting at $100/hour</p>
-
-        <span class="text-link">View commercial pricing</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- PORTFOLIO PREVIEW -->
-
-  {%- if photos.featured.length %}
-  <section class="section">
+  <section class="recent" aria-labelledby="recent-title">
     <div class="section-head">
-      <h2 class="section-title">Recent work</h2>
+      <h2 id="recent-title">Recent work</h2>
 
-      <a href="portfolio.html" class="text-link"> View the full portfolio </a>
+      <a href="portfolio.html" class="text-link"> All galleries </a>
     </div>
 
-    <div class="mini-gallery">
-      {%- for g in photos.featured %}
-      <a class="frame" href="{{ g.url }}">
-        <div class="frame-photo">
-          {% photo g.cover, "tile", "" %}
-        </div>
-        <span class="frame-caption">{{ g.name }}</span>
-      </a>
+    <ul class="print-row" data-count="{{ recent.length }}">
+{%- for item in recent | printRow %}
+      <li class="print is-{{ item.shape }}">
+        <a href="{{ item.gallery.url }}">
+          <span class="print-photo">
+            {% photo item.cover, "print", "" %}
+          </span>
+          <span class="print-name">{{ item.gallery.name }}</span>
+          <span class="print-count">{{ item.gallery.photos.length | photoCount }}</span>
+        </a>
+      </li>
 {%- endfor %}
-    </div>
+    </ul>
   </section>
-  {%- endif %}
+{%- endif %}
 
-  <!-- CTA -->
+  <section class="sessions" aria-labelledby="sessions-title">
+    <div class="sessions-photo">
+      {% photo photos.slots["portrait-service"], "card", "" %}
+    </div>
 
-  <section class="cta-section">
-    <div class="cta-inner">
-      <h2>Want to set up a shoot?</h2>
+    <div class="sessions-text">
+      <h2 id="sessions-title">Portrait sessions</h2>
+
+      <p class="sessions-price">From $125</p>
 
       <p>
-        Tell me what you have in mind and we'll start planning your session.
+        Portrait sessions are designed for individuals or pairs looking for a
+        relaxed, personalized photography experience.
       </p>
 
-      <a {{ booking.attrs | safe }} class="button button-light"> Book a session </a>
+      <a href="pricing.html" class="text-link"> Compare the two sessions </a>
+{%- if services.commercial %}
+
+      <div class="sessions-more">
+        <h3>Commercial photography</h3>
+
+        <p class="sessions-price-small">Starting at $100/hour</p>
+
+        <p>
+          Professional photography for restaurants, cafés, retail stores,
+          small businesses, or brands seeking high-quality product imagery.
+        </p>
+
+        <a href="commercial.html" class="text-link"> View commercial pricing </a>
+      </div>
+{%- endif %}
+    </div>
+  </section>
+
+  <section class="hello" aria-labelledby="hello-title">
+    <div class="hello-photo">
+      {% photo photos.slots.about, "aboutSmall" %}
+    </div>
+
+    <div class="hello-text">
+      <h2 id="hello-title">Hi, I'm Miranda Grey Yax.</h2>
+
+      <p>
+        I have had a love for photography ever since I was a little girl.
+        Over the last decade, I have been honing my skills and becoming more
+        confident in my art.
+      </p>
+
+      <p>
+        Being able to capture the beauty of each unique human I meet is what
+        makes it worth it.
+      </p>
+
+      <a href="about.html" class="text-link"> More about me </a>
     </div>
   </section>
 </main>

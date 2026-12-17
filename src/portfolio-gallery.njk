@@ -1,41 +1,59 @@
 ---
-layout: layouts/page.njk
+layout: layouts/base.njk
 pagination:
   data: photos.galleries
   size: 1
   alias: gallery
 permalink: "/portfolio-{{ gallery.key }}.html"
-eyebrow: "Portfolio"
 navCurrent: "portfolio.html"
 eleventyComputed:
   title: "{{ gallery.name }}"
-  heading: "{{ gallery.name }}"
   description: "{{ gallery.name }} photography by Beautyofgreyy Photography."
 ---
-{#- One page per non-empty gallery, photos in the order set in WordPress,
-    each at its own shape (no cropping). The first photo is the LCP. -#}
-<section class="section gallery">
-  <div class="gallery-photos">
-{%- for p in gallery.photos %}
-{%- set shape = "portrait" if p.height > p.width * 1.05 else ("landscape" if p.width > p.height * 1.05 else "square") %}
-    <figure class="gallery-photo is-{{ shape }}">
-      {% photo p, ("galleryLead" if loop.first else "galleryPhoto") %}
+{#- One page per non-empty gallery, on the dark, photos in the order set in
+    WordPress, each whole at its own shape and no taller than the screen.
+    Rows come from config/gallery.js: pairs, wide landscapes, and single
+    plates that alternate sides with every third set smaller. The first photo
+    is the LCP. The page ends by leading on to the next gallery (site order,
+    wrapping round). -#}
+{%- set next = pagination.page.next or pagination.page.first %}
+<header class="page-header gallery-header">
+  {% include "partials/nav.njk" %}
+
+  <div class="page-intro">
+    <a href="portfolio.html" class="text-link gallery-up">All galleries</a>
+
+    <h1>{{ gallery.name }}</h1>
+
+    <p class="gallery-count">{{ gallery.photos.length | photoCount }}</p>
+  </div>
+</header>
+
+<main id="main">
+  <section class="plates" aria-label="Photographs">
+{%- for row in gallery.photos | galleryRows %}
+{%- set outer = loop %}
+    <div class="gallery-row is-{{ row.layout }} place-{{ row.place }}">
+{%- for p in row.photos %}
+{%- if row.layout == "pair" %}{% set preset = "platePair" %}
+{%- elif row.place == "wide" %}{% set preset = "plateWide" %}
+{%- elif row.place == "intimate" %}{% set preset = "plateIntimate" %}
+{%- else %}{% set preset = "plateSingle" %}{% endif %}
+      <figure class="gallery-photo is-{{ row.shapes[loop.index0] }}">
+        {% photo p, preset, null, (outer.first and loop.first) %}
 {%- if p.caption %}
-      <figcaption>{{ p.caption }}</figcaption>
+        <figcaption>{{ p.caption }}</figcaption>
 {%- endif %}
-    </figure>
+      </figure>
 {%- endfor %}
-  </div>
+    </div>
+{%- endfor %}
+  </section>
 
-  <p class="gallery-back">
-    <a href="portfolio.html" class="text-link">Back to the portfolio</a>
-  </p>
-</section>
+{%- if photos.galleries.length > 1 %}
 
-<section class="cta-section">
-  <div class="cta-inner">
-    <h2>Like what you see?</h2>
-
-    <a {{ booking.attrs | safe }} class="button button-light"> Book a session </a>
-  </div>
-</section>
+  <nav class="gallery-next" aria-label="Next gallery">
+    <a href="{{ next.url }}"><span class="gallery-next-label">Next gallery: </span><span class="gallery-next-name">{{ next.name }}</span></a>
+  </nav>
+{%- endif %}
+</main>

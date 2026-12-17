@@ -13,19 +13,23 @@ sRGB JPEG, quality 90+, about 2400 px on the long edge (larger is fine, never up
 
 ## Delivery (`config/photos.js`)
 
-`{% photo item, "preset" %}` renders the photo's own alt text. `{% photo item, "preset", "" %}` marks that use as decorative.
+`{% photo item, "preset" %}` renders the photo's own alt text. `{% photo item, "preset", "" %}` marks that use as decorative. `{% photo item, "preset", null, true %}` loads it first (`fetchpriority`, the page's LCP).
 
-| Preset                       | Used for                           | Widths (px) | Shape                                   |
-| ---------------------------- | ---------------------------------- | ----------- | --------------------------------------- |
-| `hero`                       | Home hero (eager, `fetchpriority`) | 640–2400    | Box 4:5 desktop, cropped (`object-fit`) |
-| `about`                      | About portrait                     | 480–1200    | Box, cropped                            |
-| `card`                       | Home service cards                 | 480–1600    | 5:4 box, cropped                        |
-| `tile`/`gallery`             | Home featured / portfolio cards    | 480–1600    | 3:4 / 4:5 box, cropped                  |
-| `galleryLead`/`galleryPhoto` | Gallery pages (first eager)        | 480–1800    | Natural shape, never cropped            |
+| Preset                                                | Used for                                                          | Widths (px) | Shape                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------------- | ----------- | ---------------------------------------------------------- |
+| `hero`                                                | Home hero, 7/12 of the frame to the right screen edge (eager)     | 640–2400    | Full-height box, cropped (`object-fit`)                    |
+| `print`                                               | Home Recent work: covers at one shared height (`printRow`)        | 480–1600    | 4:5, 1:1 or 3:2 box by shape, at most 72vh tall, cropped   |
+| `card`                                                | Home sessions photo, from the left screen edge to the middle      | 640–2400    | Spans the section's height plus the seam above, cropped    |
+| `aboutSmall`                                          | Home "hello" portrait, a quarter of the frame                     | 400–960     | 4:5 box, cropped                                           |
+| `about`                                               | About page portrait, 5/12 of the frame                            | 480–1600    | 4:5 box, at most 85vh tall, cropped                        |
+| `strip`                                               | Portfolio index: the cover, then up to three more (`stripPhotos`) | 320–960     | Natural shape at the strip's height                        |
+| `plateWide`/`plateSingle`/`plateIntimate`/`platePair` | Gallery pages, by row (`galleryRows`)                             | 480–2400    | Natural shape, never cropped, at most 88vh (intimate 60vh) |
 
 Every photo is output as AVIF q55, WebP q75 and JPEG q80 (mozjpeg). `width`/`height` attributes plus the CSS box (or `height: auto` for natural photos) reserve space, so there is no layout shift. Sharp drops EXIF/XMP/IPTC; never pass `withMetadata`/`keepMetadata`. A test checks the built files.
 
-Boxed slots crop around the centre, so keep subjects central. Gallery pages show each photo at its own shape in one column. Portrait photos are capped at `min(640px, 64vh)` wide so they fit the screen.
+Boxed slots crop around the centre (the hero slightly above it), so keep subjects central. Gallery pages show each photo whole at its own shape, no taller than 88vh: two consecutive photos of the same shape and a similar ratio share a row, a lone landscape spans the frame, and lone portraits and squares alternate sides with every third set smaller (`config/gallery.js`, rationale in [design.md](design.md)).
+
+**`sizes` must match the layout.** Each preset's `sizes` mirrors `style.css` (the frame is `min(100vw - 2 * clamp(20px, 4.5vw, 80px), 1920px)`); the gallery, strip and print presets compute it per photo from its ratio, its height cap or its share of the row. `tests/layout.spec.js` resolves every image's `sizes` at 390-2560px and fails if it asks for less than the rendered width or more than 1.3x of it, and fails if any content image has no reserved size before it loads. Change a layout, then update its preset.
 
 ## Caching
 

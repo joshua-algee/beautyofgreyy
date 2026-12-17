@@ -3,35 +3,27 @@ layout: layouts/page.njk
 title: "Portfolio"
 description: "View portrait, couples, lifestyle, graduation, creative, and event photography by Beautyofgreyy Photography."
 permalink: /portfolio.html
-eyebrow: "Selected Work"
 heading: "Portfolio"
+intro: "A collection of portraits, milestones, relationships, and creative moments captured through my lens."
 ---
-<section class="section">
-  <div class="section-heading">
-    <h2>Recent work</h2>
-
-    <p class="section-intro">
-      A collection of portraits, milestones, relationships, and creative
-      moments captured through my lens.
-    </p>
-  </div>
-
-  <div class="portfolio-grid">
-    {%- for g in photos.galleries %}
-      <a class="frame" href="{{ g.url }}">
-        <div class="frame-photo">
-          {% photo g.cover, "gallery", "" %}
-        </div>
-        <span class="frame-caption">{{ g.name }}</span>
-      </a>
+{#- An index read like a proof sheet: one line per gallery (site order), its
+    name and size, then a strip of frames at their own shapes, running off
+    the right edge: the cover Miranda chose first, then the gallery's other
+    photos (config/gallery.js stripPhotos). The whole line is one link. -#}
+<section class="index-section" aria-label="Galleries">
+  <ol class="index">
+{%- for g in photos.galleries %}
+    <li>
+      <a class="index-row" href="{{ g.url }}">
+        <span class="index-name">{{ g.name }}</span>
+        <span class="index-count">{{ g.photos.length | photoCount }}</span>
+        <span class="index-strip">
+{%- for p in g | stripPhotos %}
+          {% photo p, "strip", "" %}
 {%- endfor %}
-  </div>
-</section>
-
-<section class="cta-section">
-  <div class="cta-inner">
-    <h2>Have an idea for a shoot?</h2>
-
-    <a {{ booking.attrs | safe }} class="button button-light"> Let's plan it </a>
-  </div>
+        </span>
+      </a>
+    </li>
+{%- endfor %}
+  </ol>
 </section>

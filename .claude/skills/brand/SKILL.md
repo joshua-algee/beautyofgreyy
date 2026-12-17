@@ -21,16 +21,17 @@ Prices, package contents, turnaround times and travel-fee policy live **only** i
 
 First person from Miranda, warm, personal, unpretentious and reassuring ("You do not need to arrive knowing exactly how to pose"). Short sentences. No corporate jargon, hype, or stock-photography clichés. Commercial copy is a bit more practical and process-focused but still personal.
 
-## Visual identity (current — open to redesign)
+## Visual identity (refined 2026-12-17; details in `docs/design.md`)
 
-- Warm neutral palette rooted in "grey": tokens on `:root` in `src/style.css` (`--background #f7f3ee`, `--background-alt #eee7df`, `--text #2d2926`, `--muted #70665f`, `--border #d7cdc4`, `--dark #292522`).
-- Serif typography (Georgia stack), editorial feel, generous whitespace, photography first.
-- The redesign may evolve palette/type, but should stay calm, warm, tonal and photo-led — grey as a concept, not dull grey UI. Ask before changing the name, tagline or logo concept.
+- One warm paper ground on every page (the Pricing and Booking look), ink text, hairlines, no accent hue. Restrained type, generous margins, and the photographs as the focal point; nothing decorative or oversized.
+- Type: Brygada 1918 (serif, self-hosted) for everything Miranda says; Schibsted Grotesk for facts and wayfinding. Sentence case, no eyebrows above headings, no all-caps labels.
+- Photography first: photos are never cropped on gallery pages; boxed slots crop around the centre.
+- Keep it calm, warm, tonal and photo-led: grey as a concept, not dull grey UI. Ask before changing the name, tagline or logo concept.
 
 ## Conversion priorities
 
-1. Every page offers a clear path to `booking.html` ("Book Now" in nav + contextual CTAs).
+1. Every page offers a clear path to `booking.html`: "Book Now" in the nav, the footer's one booking invitation, and service-specific buttons where a choice is made (pricing). Don't add per-section CTA bands.
 2. Show starting prices early (portraits from the mini session price, commercial hourly rate) to pre-qualify visitors.
 3. Photos sell the work: large, fast-loading, real images with descriptive `alt` text.
-4. Keep the booking form short; required fields: name, phone, shoot type, possible dates.
+4. Keep the booking form short; required fields: name, phone, possible dates (the shoot type was removed by the user on 2026-12-17; the optional message carries it).
 5. Reassure: what to expect, turnaround times, friendly tone.

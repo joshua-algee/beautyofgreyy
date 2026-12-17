@@ -18,12 +18,13 @@ test.describe("mobile navigation", () => {
 
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect(toggle).toHaveText("✕");
+    // Visible text matches the accessible name in both states (WCAG 2.5.3).
+    await expect(toggle).toHaveText("Menu");
     await expect(links).toBeVisible();
 
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(toggle).toHaveText("☰");
+    await expect(toggle).toHaveText("Menu");
     await expect(links).toBeHidden();
   });
 
@@ -89,12 +90,24 @@ for (const { path } of pages) {
 async function expectNavFits(page, label) {
   const state = await page.locator("html").evaluate((root) => {
     const doc = root.ownerDocument;
-    /** Distinct text lines inside an element. */
+    /**
+     * Text lines inside an element. A new line starts only below the
+     * previous one's bottom, so words of different sizes sharing a baseline
+     * (the wordmark's name and "Photography") count as one line.
+     */
     const lines = (el) => {
       const range = doc.createRange();
       range.selectNodeContents(el);
-      return new Set([...range.getClientRects()].map((r) => Math.round(r.top)))
-        .size;
+      const rects = [...range.getClientRects()]
+        .filter((r) => r.width > 0)
+        .sort((a, b) => a.top - b.top);
+      let count = 0;
+      let bottom = -Infinity;
+      for (const r of rects) {
+        if (r.top >= bottom - 1) count++;
+        bottom = Math.max(r.top >= bottom - 1 ? r.bottom : bottom, r.bottom);
+      }
+      return count;
     };
     const shown = (el) => el.getClientRects().length > 0;
     const links = doc.querySelector(".nav-links");
@@ -123,6 +136,24 @@ test.describe("desktop navigation", () => {
     await page.goto("/index.html");
     await expect(page.locator(".nav-toggle")).toBeHidden();
     await expect(page.locator(".nav-links")).toBeVisible();
-    await expect(page.locator(".nav-links a")).toHaveCount(6);
+    // No "Home" link: the wordmark is the way home (docs/design.md).
+    await expect(page.locator(".nav-links a")).toHaveText([
+      "Portfolio",
+      "Pricing",
+      "About",
+      "Book Now",
+    ]);
+  });
+
+  test("the wordmark links home on every page", async ({ page }) => {
+    for (const { path } of pages) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("navigation", { name: "Main" }).getByRole("link", {
+          name: /^Beautyofgreyy/,
+        }),
+        path,
+      ).toHaveAttribute("href", "index.html");
+    }
   });
 });

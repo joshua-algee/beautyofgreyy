@@ -36,7 +36,7 @@ for (const p of pages) {
 
 test("booking form fields show a visible focus ring", async ({ page }) => {
   await page.goto("/booking.html");
-  for (const id of ["#name", "#shoot", "#details"]) {
+  for (const id of ["#name", "#package", "#details"]) {
     const field = page.locator(id);
     await field.focus();
     expect(await focusRing(field), id).toBe(true);

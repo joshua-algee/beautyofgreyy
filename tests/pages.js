@@ -1,17 +1,9 @@
 // Single source of truth for the site's pages. Add new pages here.
 export const pages = [
-  {
-    path: "/index.html",
-    title: "Beautyofgreyy Photography",
-    nav: "index.html",
-  },
+  // Home has no nav link of its own (the wordmark leads home), so none is active.
+  { path: "/index.html", title: "Beautyofgreyy Photography", nav: null },
   { path: "/about.html", title: "About", nav: "about.html" },
   { path: "/pricing.html", title: "Pricing", nav: "pricing.html" },
-  {
-    path: "/commercial.html",
-    title: "Commercial Photography",
-    nav: "commercial.html",
-  },
   { path: "/portfolio.html", title: "Portfolio", nav: "portfolio.html" },
   // Gallery pages: one per non-empty gallery (local builds use placeholders).
   {

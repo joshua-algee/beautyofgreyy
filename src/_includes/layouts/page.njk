@@ -1,14 +1,18 @@
 ---
 layout: layouts/base.njk
 ---
-{#- Inner pages: a typographic page header (eyebrow + h1) above the body in <main>. -#}
+{#- Inner pages: the page's own h1 and an optional `intro` (front matter),
+    set on the page ground. No eyebrow above the heading and no rule below
+    it: the heading names the page, the intro says what it holds. -#}
 <header class="page-header">
   {% include "partials/nav.njk" %}
 
-  <div class="page-intro">
-    <p class="eyebrow">{{ eyebrow | escape }}</p>
-
+  <div class="page-intro{% if intro %} has-intro{% endif %}">
     <h1>{{ heading | escape }}</h1>
+{%- if intro %}
+
+    <p class="page-lede">{{ intro | escape }}</p>
+{%- endif %}
   </div>
 </header>
 

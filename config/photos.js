@@ -31,35 +31,87 @@ export const IMAGE_OPTIONS = {
   sharpJpegOptions: { quality: 80, mozjpeg: true },
 };
 
-// Per-slot delivery settings. `sizes` mirrors the layout in style.css.
-// `natural` photos keep their own shape (gallery pages); the rest fill a
-// CSS-sized box with object-fit: cover.
+// Per-slot delivery settings. `sizes` mirrors the layout in style.css: the
+// frame is min(100% - 2 * pad, 1600px), pad clamp(24px, 6vw, 112px), and
+// `side` is the space outside it. tests/layout.spec.js checks every value
+// against the rendered width at 390-2560px. `natural` photos keep their own
+// shape (gallery pages, portfolio strips); the rest fill a CSS-sized box with
+// object-fit: cover.
+const PAD = "clamp(24px, 6vw, 112px)";
+const FRAME = `min(100vw - 2 * ${PAD}, 1600px)`;
+const GAP = "clamp(16px, 2vw, 32px)";
+const vh = (n) => `${Math.round(n * 10) / 10}vh`;
+const ratio = (p) => p.width / p.height;
+const px = (n) => `${Math.round(n)}px`;
+const GALLERY_WIDTHS = [480, 800, 1200, 1800, 2400];
+
 const PRESETS = {
+  // Home hero: the 7fr column of a 5fr/7fr grid inside the frame; the full
+  // frame width on phones.
   hero: {
     widths: [640, 1024, 1600, 2400],
-    sizes: "(width <= 800px) 100vw, 58vw",
+    sizes: `(width <= 800px) ${FRAME}, calc((${FRAME} - clamp(24px, 4vw, 72px)) * 7 / 12)`,
     priority: true,
   },
-  about: { widths: [480, 800, 1200], sizes: "(width <= 950px) 100vw, 45vw" },
+  // Home Recent work: covers at one shared height, each taking its share of
+  // the frame (config/gallery.js printRow), never taller than 60vh; stacked
+  // full width on phones.
+  print: {
+    widths: [480, 800, 1200, 1600],
+    sizes: ({ print }) =>
+      `(width <= 600px) calc(100vw - 2 * ${PAD}), min((${FRAME} - ${print.count - 1} * ${GAP}) * ${print.share.toFixed(4)}, ${vh(60 * print.ratio)})`,
+  },
+  // Home sessions: the left half of the frame; the full frame on phones.
   card: {
-    widths: [480, 800, 1200, 1600],
-    sizes: "(width <= 800px) 100vw, 50vw",
+    widths: [640, 1024, 1600, 2400],
+    sizes: `(width <= 800px) ${FRAME}, calc(${FRAME} / 2 - ${GAP} / 2)`,
   },
-  tile: { widths: [480, 800, 1200], sizes: "(width <= 800px) 100vw, 40vw" },
-  gallery: {
-    widths: [480, 800, 1200, 1600],
-    sizes: "(width <= 800px) 100vw, 50vw",
+  // Home about teaser: a small, close portrait (a quarter of the frame).
+  aboutSmall: {
+    widths: [400, 640, 960],
+    sizes: `(width <= 800px) calc(${FRAME} * 0.6), calc(${FRAME} * 0.25)`,
   },
-  galleryPhoto: {
-    widths: [480, 800, 1200, 1800],
-    sizes: "(width <= 900px) 100vw, 900px",
+  // About page: 5/12 of the frame, never taller than 85vh (68vh wide at
+  // 4:5); full frame width on tablets and phones, same height cap.
+  about: {
+    widths: [480, 800, 1200, 1600],
+    sizes: `(width <= 800px) min(${FRAME}, 68vh), min((${FRAME} - ${GAP}) * 5 / 12, 68vh)`,
+  },
+  // Portfolio index: each gallery's first frames at one strip height, at
+  // their own shape.
+  strip: {
+    widths: [320, 640, 960],
+    sizes: (p) =>
+      `(width <= 600px) ${px(132 * ratio(p))}, calc(clamp(130px, 13vw, 220px) * ${ratio(p).toFixed(3)})`,
     natural: true,
   },
-  galleryLead: {
-    widths: [480, 800, 1200, 1800],
-    sizes: "(width <= 900px) 100vw, 900px",
+  // Gallery pages (config/gallery.js galleryRows). Every photo is whole and
+  // at most 88vh tall. A lone landscape spans the frame; a lone portrait or
+  // square takes up to 58% of it (the frame below 800px); the intimate one
+  // is at most 60vh tall and 40% wide (75% below 800px); a pair halves it
+  // (stacked on phones). The first photo of a page is its LCP (priority).
+  plateWide: {
+    widths: GALLERY_WIDTHS,
+    sizes: (p) => `min(${FRAME}, ${vh(88 * ratio(p))})`,
     natural: true,
-    priority: true,
+  },
+  plateSingle: {
+    widths: GALLERY_WIDTHS,
+    sizes: (p) =>
+      `(width <= 800px) min(${FRAME}, ${vh(88 * ratio(p))}), min(${FRAME} * 0.58, ${vh(88 * ratio(p))})`,
+    natural: true,
+  },
+  plateIntimate: {
+    widths: GALLERY_WIDTHS,
+    sizes: (p) =>
+      `(width <= 800px) min(${FRAME} * 0.75, ${vh(60 * ratio(p))}), min(${FRAME} * 0.4, ${vh(60 * ratio(p))})`,
+    natural: true,
+  },
+  platePair: {
+    widths: GALLERY_WIDTHS,
+    sizes: (p) =>
+      `(width <= 600px) min(${FRAME}, ${vh(88 * ratio(p))}), min((${FRAME} - ${GAP}) / 2, ${vh(88 * ratio(p))})`,
+    natural: true,
   },
 };
 
@@ -76,7 +128,7 @@ export async function renderPhoto(
   photo,
   presetName,
   alt,
-  { cacheDir = CACHE_DIR, options = IMAGE_OPTIONS } = {},
+  { cacheDir = CACHE_DIR, options = IMAGE_OPTIONS, lead = false } = {},
 ) {
   const preset = PRESETS[presetName];
   if (!preset) throw new Error(`photo: unknown preset "${presetName}"`);
@@ -94,13 +146,15 @@ export async function renderPhoto(
     .map((entry) => entry.outputPath);
   files.forEach((f) => used.add(f));
 
+  const priority = preset.priority || lead;
   const html = Image.generateHTML(metadata, {
     alt,
-    sizes: preset.sizes,
+    sizes:
+      typeof preset.sizes === "function" ? preset.sizes(photo) : preset.sizes,
     class: preset.natural ? "photo-natural" : "photo",
-    loading: preset.priority ? "eager" : "lazy",
-    decoding: preset.priority ? "sync" : "async",
-    ...(preset.priority ? { fetchpriority: "high" } : {}),
+    loading: priority ? "eager" : "lazy",
+    decoding: priority ? "sync" : "async",
+    ...(priority ? { fetchpriority: "high" } : {}),
   });
   // The project self-closes void elements (html-validate void-style).
   return {
@@ -115,15 +169,17 @@ export async function renderPhoto(
 
 /**
  * `{% photo item, "preset" %}` uses the photo's own alt text;
- * `{% photo item, "preset", "" %}` marks this use as decorative.
+ * `{% photo item, "preset", "" %}` marks this use as decorative;
+ * `{% photo item, "preset", null, true %}` loads it first (the page's LCP).
  */
-export async function photo(item, presetName, altOverride) {
+export async function photo(item, presetName, altOverride, lead = false) {
   if (!item) throw new Error(`photo: missing photo for preset "${presetName}"`);
   const alt = altOverride ?? item.alt;
   if (typeof alt !== "string") {
     throw new Error(`photo: alt is required (use "" if decorative)`);
   }
-  return (await renderPhoto(item, presetName, alt)).html;
+  return (await renderPhoto(item, presetName, alt, { lead: lead === true }))
+    .html;
 }
 
 export function resetUsedImages() {
@@ -154,8 +210,11 @@ const SLOT_SHAPES = {
   "commercial-service": [2000, 1600, "#5d5650"],
 };
 // Mixed shapes so gallery layouts are exercised with portrait, landscape and square photos.
+// The cycle gives same-ratio portrait pairs (Portraits, Events), lone
+// portraits next to a different ratio (Lifestyle) and odd counts.
 const GALLERY_SHAPES = [
   [960, 1200],
+  [800, 1000],
   [1200, 800],
   [1000, 1000],
   [800, 1200],

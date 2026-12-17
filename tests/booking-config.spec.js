@@ -8,7 +8,9 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveBooking, bookingAttrs } from "../config/booking.js";
+import { PREFILL_PARAMS } from "../config/booking-form.js";
 import { resolveFormspree } from "../config/formspree.js";
+import { localBuildEnv } from "./helpers/build-env.js";
 import { pages } from "./pages.js";
 
 const EXTERNAL = "https://booking.example.test/miranda?ref=site";
@@ -60,7 +62,7 @@ test.describe("built site", () => {
       process.execPath,
       ["node_modules/@11ty/eleventy/cmd.cjs", `--output=${out}`, "--quiet"],
       {
-        env: { ...process.env, BOOKING_URL: bookingUrl ?? "", ...extraEnv },
+        env: localBuildEnv({ BOOKING_URL: bookingUrl ?? "", ...extraEnv }),
         stdio: "pipe",
       },
     );
@@ -141,7 +143,7 @@ test.describe("built site (Formspree)", () => {
     execFileSync(
       process.execPath,
       ["node_modules/@11ty/eleventy/cmd.cjs", `--output=${out}`, "--quiet"],
-      { env: { ...process.env, ...env }, stdio: "pipe" },
+      { env: localBuildEnv(env), stdio: "pipe" },
     );
     return readFileSync(join(out, "booking.html"), "utf8");
   };
@@ -158,24 +160,31 @@ test.describe("built site (Formspree)", () => {
 });
 
 test.describe("bookingAttrs (contextual CTAs)", () => {
-  const allowed = {
-    type: ["Portrait", "Commercial"],
-    package: ["Full Session"],
-  };
+  const allowed = { package: ["Full Session", "Mini Session"] };
   test("on-site: appends validated params; external: URL untouched", () => {
     expect(
-      bookingAttrs(resolveBooking(""), { type: "Commercial" }, allowed),
-    ).toBe('href="booking.html?type=Commercial"');
+      bookingAttrs(resolveBooking(""), { package: "Full Session" }, allowed),
+    ).toBe('href="booking.html?package=Full+Session"');
     expect(
-      bookingAttrs(resolveBooking(EXTERNAL), { type: "Commercial" }, allowed),
+      bookingAttrs(
+        resolveBooking(EXTERNAL),
+        { package: "Full Session" },
+        allowed,
+      ),
     ).toBe(resolveBooking(EXTERNAL).attrs);
   });
   test("unknown params or values fail the build", () => {
     expect(() =>
-      bookingAttrs(resolveBooking(""), { type: "Nope" }, allowed),
+      bookingAttrs(resolveBooking(""), { package: "Nope" }, allowed),
     ).toThrow(/booking/i);
     expect(() =>
       bookingAttrs(resolveBooking(""), { name: "x" }, allowed),
+    ).toThrow(/booking/i);
+  });
+  test("the form no longer takes a shoot type, so a type CTA fails the build", () => {
+    expect(Object.keys(PREFILL_PARAMS)).toEqual(["package"]);
+    expect(() =>
+      bookingAttrs(resolveBooking(""), { type: "Portrait" }, PREFILL_PARAMS),
     ).toThrow(/booking/i);
   });
 });

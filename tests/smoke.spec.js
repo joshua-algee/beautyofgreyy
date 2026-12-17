@@ -68,9 +68,17 @@ for (const p of pages) {
   });
 }
 
-test("stylesheet no longer references photos", async ({ request }) => {
+// Photos go through the {% photo %} pipeline, never CSS. The only url() the
+// stylesheet may hold is a self-hosted font file.
+test("stylesheet references no photos, only its own fonts", async ({
+  request,
+}) => {
   const css = await (await request.get("/style.css")).text();
-  expect(css).not.toContain("url(");
+  const urls = [...css.matchAll(/url\(\s*["']?([^"')]+)/g)].map((m) => m[1]);
+  for (const url of urls) expect(url).toMatch(/^fonts\/[\w-]+\.woff2$/);
+  for (const url of urls) {
+    expect((await request.get(`/${url}`)).status(), url).toBe(200);
+  }
 });
 
 for (const p of pages) {

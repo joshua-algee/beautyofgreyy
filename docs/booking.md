@@ -1,14 +1,16 @@
 # Booking system
 
-Reviewed 2026-12-15. All behavior below is covered by Playwright tests (Formspree always mocked) except live email delivery.
+Reviewed 2026-12-15; type-of-shoot field removed 2026-12-17. All behavior below is covered by Playwright tests (Formspree always mocked) except live email delivery.
 
 ## How it works
 
-- **CTAs:** every "Book…" link reads one config. General CTAs use `{{ booking.attrs | safe }}`; service-specific ones use `{{ booking.attrsFor({ type: "Commercial" }) | safe }}` (pricing cards: `type: "Portrait", package: "Full Session"` / `"Mini Session"`). Params and values are validated at build time against `config/booking-form.js`; a typo fails the build.
+- **CTAs:** every "Book…" link reads one config. General CTAs use `{{ booking.attrs | safe }}`; session-specific ones use `{{ booking.attrsFor({ package: "Full Session" }) | safe }}` (the pricing cards). Params and values are validated at build time against `config/booking-form.js`; a typo fails the build, and so does a `type` param (there is no shoot-type field any more).
 - **Destination:** `bookingUrl` in `src/_data/site.json` (or `BOOKING_URL` env). Empty → on-site `booking.html` (params appended). A real `https://` URL → all CTAs go there with `rel="external noopener noreferrer"` and the URL is never altered (no params). Invalid → build fails (`config/booking.js`).
 - **Form** (`src/booking.njk`, `src/script.js`): posts via `fetch` to `formspreeEndpoint` (`site.json`, or `FORMSPREE_ENDPOINT` env; validated by `config/formspree.js`, a missing/placeholder value fails the build). Without JavaScript it falls back to a normal HTML POST to Formspree.
-- **Prefill:** `?type=` and `?package=` only, matched case-insensitively against the select's own options; anything else is ignored. Never personal data. Visitors can change both. Package is optional.
-- **Fields sent:** name, phone, email (optional, Formspree uses it as reply-to), shoot-type, package, location, possible-dates (free text, so no date validation), details, `_subject`, `_gotcha` (honeypot).
+- **Prefill:** `?package=` only, matched case-insensitively against the select's own options; anything else is ignored, including `?type=` from old links (the form still opens and works). Never personal data. Visitors can change it. Package is optional.
+- **Fields sent:** name, phone, email (optional, Formspree uses it as reply-to), package, possible-dates (free text, so no date validation), location, details, `_subject`, `_gotcha` (honeypot). Required: name, phone, possible dates.
+- **No type of shoot (2026-12-17, user decision):** clients describe the shoot in the message, labelled "Tell me about your shoot" with a placeholder prompting the kind of photos. The message stays optional (user decision), so Miranda may need to ask when replying.
+- **Layout:** short fields share rows on screens wider than 600px (name/phone, email/package, dates/location; DOM order = visual order = tab order); a "What happens next" aside states it is an inquiry, not a confirmed appointment.
 - **Dates:** free text by design ("August 20, 22 or 24"), so there is no date validation.
 
 ## Change the Formspree endpoint or booking provider
@@ -22,8 +24,8 @@ Each submission is emailed by Formspree to the address on the Formspree account 
 
 ## Manual acceptance test (live delivery, not yet done)
 
-1. On the deployed site open `/pricing.html` and click "Book 1 Hour": confirm Portrait and Full Session are preselected.
-2. Submit with a real name, a phone number, an email you can read, and a date. You should land on the thank-you page.
+1. On the deployed site open `/pricing.html` and click "Book 1 Hour": confirm Full Session is preselected.
+2. Submit with a real name, a phone number, an email you can read, a date and a short message labelled TEST. You should land on the thank-you page.
 3. Confirm the email arrives in Miranda's inbox (check spam; Formspree may ask her to confirm the form on first use), shows every field, and that Reply goes to the email you entered.
 4. Check the submission appears in the Formspree dashboard.
 5. Record the date here and tick T14 in the roadmap.
