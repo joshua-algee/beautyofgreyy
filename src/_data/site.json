@@ -1,5 +1,8 @@
 {
+  "url": "https://beautyofgreyy.com",
   "bookingUrl": "",
   "formspreeEndpoint": "https://formspree.io/f/xaejjddv",
-  "services": { "commercial": false }
+  "services": {
+    "commercial": false
+  }
 }

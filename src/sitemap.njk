@@ -1,0 +1,19 @@
+---
+permalink: /sitemap.xml
+eleventyExcludeFromCollections: true
+---
+{#- Every written page that is not noindex (thank-you, 404). A page switched
+    off with `permalink: false` (commercial) has no url, so it is left out. -#}
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{%- for entry in collections.all %}
+{%- if entry.url and not entry.data.noindex and not entry.data.pagination %}
+  <url><loc>{{ site.url }}{{ entry.url }}</loc></url>
+{%- endif %}
+{%- endfor %}
+{#- A paginated template appears once in collections.all, so the gallery
+    pages are listed from the data (permalink in portfolio-gallery.njk). -#}
+{%- for gallery in photos.galleries %}
+  <url><loc>{{ site.url }}/portfolio-{{ gallery.key }}.html</loc></url>
+{%- endfor %}
+</urlset>

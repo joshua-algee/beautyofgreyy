@@ -6,7 +6,12 @@ import {
   shapeOf,
   stripPhotos,
 } from "./config/gallery.js";
-import { photo, publishImages, resetUsedImages } from "./config/photos.js";
+import {
+  photo,
+  publishImages,
+  resetUsedImages,
+  shareImage,
+} from "./config/photos.js";
 
 // Eleventy 3 config. Pages are Nunjucks templates in src/; output is _site/,
 // which is exactly what gets deployed (nothing outside src/ ships except CNAME).
@@ -18,6 +23,8 @@ export default function (eleventyConfig) {
   // Photos go through the {% photo %} shortcode (config/photos.js). Processed
   // files are cached in .cache/img; each build copies in only what it used.
   eleventyConfig.addAsyncShortcode("photo", photo);
+  // The link-preview image, from the real hero photo only (seo.njk).
+  eleventyConfig.addAsyncShortcode("shareImage", shareImage);
   // Photo composition, order always kept (config/gallery.js): gallery-page
   // rows, the home Recent work row, shapes and "12 photographs" counts.
   eleventyConfig.addFilter("galleryRows", galleryRows);

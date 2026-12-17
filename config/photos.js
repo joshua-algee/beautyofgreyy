@@ -17,8 +17,9 @@ import {
   rmSync,
   statSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import Image from "@11ty/eleventy-img";
+import sharp from "sharp";
 import { GALLERIES, SLOTS } from "./cms.js";
 
 export const CACHE_DIR = process.env.IMAGE_CACHE_DIR || ".cache";
@@ -180,6 +181,28 @@ export async function photo(item, presetName, altOverride, lead = false) {
   }
   return (await renderPhoto(item, presetName, alt, { lead: lead === true }))
     .html;
+}
+
+/**
+ * The link-preview image: the photo cropped to 1200x630 (the shape social
+ * networks show), JPEG, no metadata. Returns its site path.
+ * @param {{ file?: string, source?: Buffer | string, sha256?: string }} item
+ */
+export async function shareImage(item, cacheDir = CACHE_DIR) {
+  const source = item.file ?? item.source;
+  if (!source) throw new Error("shareImage: no file or source to process");
+  const name = `share-${(item.sha256 ?? "hero").slice(0, 16)}.jpg`;
+  const out = join(cacheDir, "img", name);
+  if (!existsSync(out)) {
+    mkdirSync(dirname(out), { recursive: true });
+    await sharp(source)
+      .rotate()
+      .resize(1200, 630, { fit: "cover", position: "attention" })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toFile(out);
+  }
+  used.add(out);
+  return `/img/${name}`;
 }
 
 export function resetUsedImages() {

@@ -91,6 +91,30 @@ async function setup() {
   return { state, mock, photo, env, cache };
 }
 
+test("link previews use the real hero photo as a clean 1200x630 JPEG", async () => {
+  const { state, mock, photo, env } = await setup();
+  state.galleries[0] = gallery("portraits", [await photo(120, 80)]);
+  const out = await build(env);
+  const html = read(out, "about.html");
+  const url = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  expect(url).toMatch(
+    /^https:\/\/beautyofgreyy\.com\/img\/share-[0-9a-f]+\.jpg$/,
+  );
+  expect(html).toContain('name="twitter:card" content="summary_large_image"');
+  expect(html).toContain('property="og:image:alt" content="Slot hero"');
+  const file = join(out, new URL(url ?? "").pathname);
+  expect(existsSync(file)).toBe(true);
+  expect(await inspect(readFileSync(file))).toMatchObject({
+    format: "jpeg",
+    width: 1200,
+    height: 630,
+    exif: false,
+    xmp: false,
+  });
+  expect(read(out, "thank-you.html")).not.toContain("og:image");
+  await mock.close();
+});
+
 test("gallery pages show WordPress photos in order, with escaped alt text and captions", async ({
   page,
 }) => {

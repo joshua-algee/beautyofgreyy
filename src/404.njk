@@ -1,0 +1,17 @@
+---
+layout: layouts/page.njk
+title: "Page not found"
+noindex: true
+permalink: /404.html
+heading: "That page isn't here."
+intro: "It may have moved, or the link may be old. The work and the booking page are one step away."
+baseHref: "/"
+footerInvite: false
+---
+{#- GitHub Pages serves this file at any unknown URL, however deep, so <base>
+    makes the page's relative links and assets resolve from the site root. -#}
+<div class="button-row not-found-actions">
+  <a href="index.html" class="button"> Return home </a>
+
+  <a href="portfolio.html" class="text-link"> View portfolio </a>
+</div>

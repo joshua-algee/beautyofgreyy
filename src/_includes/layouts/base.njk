@@ -6,6 +6,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+{% if baseHref %}
+    <base href="{{ baseHref }}" />
+{% endif %}
 {% if noindex %}
     <meta name="robots" content="noindex" />
 {% endif %}
@@ -13,6 +16,32 @@
     <meta name="description" content="{{ description | escape }}" />
 {% endif %}
     <title>{% if title %}{{ title | escape }} | {% endif %}Beautyofgreyy Photography</title>
+{% if not noindex %}
+{#- Search and sharing tags for indexable pages (noindex pages get none).
+    The share image is the hero photo, only when it is a real one from
+    WordPress: a placeholder must never be what a link preview shows. -#}
+{%- set fullTitle = (title + " | " if title else "") + "Beautyofgreyy Photography" %}
+{%- set pageUrl = site.url + page.url %}
+{%- set hasShare = photos.mode == "wordpress" and photos.slots.hero %}
+    <link rel="canonical" href="{{ pageUrl }}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Beautyofgreyy Photography" />
+    <meta property="og:title" content="{{ fullTitle | escape }}" />
+{%- if description %}
+    <meta property="og:description" content="{{ description | escape }}" />
+{%- endif %}
+    <meta property="og:url" content="{{ pageUrl }}" />
+{%- if hasShare %}
+    <meta property="og:image" content="{{ site.url }}{% shareImage photos.slots.hero %}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="{{ photos.slots.hero.alt | escape }}" />
+{%- endif %}
+    <meta name="twitter:card" content="{{ 'summary_large_image' if hasShare else 'summary' }}" />
+{%- if page.filePathStem == "/index" %}
+    <script type="application/ld+json">{{ { "@context": "https://schema.org", "@type": "ProfessionalService", "name": "Beautyofgreyy Photography", "url": pageUrl, "description": description, "slogan": "Beauty in the in-between." } | dump | safe }}</script>
+{%- endif %}
+{% endif %}
 
     <link rel="preload" href="fonts/brygada-1918-roman.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin />
@@ -21,7 +50,10 @@
   </head>
 
   <body>
+{#- A <base> makes "#main" leave the page, so the 404 (which has one) skips it. -#}
+{% if not baseHref %}
     <a class="skip-link" href="#main">Skip to content</a>
+{% endif %}
 {{ content | safe }}
 {% if footer !== false %}
 {% include "partials/footer.njk" %}

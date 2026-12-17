@@ -85,7 +85,7 @@ Miranda is not offering commercial photography yet. The user asked for a reversi
 - **One switch:** `services.commercial` in `src/_data/site.json` (`false`), overridable with `SITE_COMMERCIAL=true|false`; resolved by `config/services.js` (strict: anything but a boolean fails the build), exposed to templates as `services`.
 - **What it controls:** the nav and footer links, the home sessions row and meta description, the pricing-page promo band, and whether `commercial.njk` is written at all (`src/commercial.11tydata.js` computes `permalink: false`; the template stays). While off, the WordPress `commercial-service` page photo is not required (`buildSiteContent(content, { services })` in `config/cms.js`); the plugin, its slot and any uploaded photo are untouched.
 - **To switch back on:** set `"commercial": true`, build, and set the Commercial photo in WordPress. `tests/services.spec.js` builds the site both ways and checks the page, links and booking path return and every link resolves.
-- The live `/commercial.html` returns 404 after the next deploy (GitHub Pages has no redirects; a 404 page is roadmap T21).
+- The live `/commercial.html` returns 404 after the next deploy (GitHub Pages has no redirects; `404.html` now answers it, T21).
 
 ## Deployment
 

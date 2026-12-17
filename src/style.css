@@ -398,6 +398,11 @@ strong {
   border-top: 1px solid var(--rule);
 }
 
+/* The 404's two ways onward, inside the frame under the page intro. */
+.not-found-actions {
+  padding: 0 var(--side) var(--section);
+}
+
 /* =========================================
    HOME: HERO
    The photo sits inside the frame beside the words.
