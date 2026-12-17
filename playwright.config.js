@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig, devices } from "@playwright/test";
+import { blankedBuildEnv } from "./tests/helpers/build-env.js";
 
 const PORT = 4173;
 
@@ -21,9 +22,13 @@ export default defineConfig({
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile-webkit", use: { ...devices["iPhone 14"] } },
   ],
+  globalSetup: "./tests/global-setup.js",
   webServer: {
     // Tests run against the built site (what actually deploys), not src/.
     command: `npm run build -- --quiet && npx http-server _site -p ${PORT} -c-1 --silent`,
+    // Always the local placeholder build, whatever the shell has set: a leaked
+    // WORDPRESS_URL would drop empty galleries and fail every gallery test.
+    env: blankedBuildEnv(),
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
   },
