@@ -4,6 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { pages } from "./pages.js";
 
+// The built site on disk: the artifact under test in CI (playwright.config.js).
+const SITE = process.env.SITE_DIR || "_site";
+
 for (const p of pages) {
   test.describe(p.path, () => {
     test("loads with title, one h1, nav, footer and no errors", async ({
@@ -137,7 +140,7 @@ const METADATA_MARKERS = [
 ];
 
 test("processed images carry no EXIF/XMP/IPTC metadata", () => {
-  const dir = path.resolve("_site/img");
+  const dir = path.resolve(SITE, "img");
   const files = fs.readdirSync(dir);
   expect(files.length).toBeGreaterThan(0);
   for (const f of files) {
@@ -153,8 +156,8 @@ test("processed images carry no EXIF/XMP/IPTC metadata", () => {
 // WordPress exists yet, so builds without WORDPRESS_URL render labelled
 // placeholders. Flip to test() once CI builds from the real WordPress.
 test.fixme("the built site shows real photos, not placeholders", () => {
-  for (const f of fs.readdirSync("_site").filter((n) => n.endsWith(".html"))) {
-    const html = fs.readFileSync(path.join("_site", f), "utf8");
+  for (const f of fs.readdirSync(SITE).filter((n) => n.endsWith(".html"))) {
+    const html = fs.readFileSync(path.join(SITE, f), "utf8");
     expect(html, f).not.toContain('alt="Placeholder');
   }
 });

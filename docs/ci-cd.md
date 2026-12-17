@@ -4,10 +4,10 @@ How code becomes the live site, what protects it, and what is planned. Reviewed 
 
 ## Pipeline
 
-| Trigger                       | Workflow     | What runs                                                                                                                                                      |
-| ----------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull request, push `redesign` | `ci.yml`     | One `check` job: `npm ci`, `npm run lint` (Prettier, ESLint, Stylelint, build, html-validate), Playwright browsers (cached), `npm test`.                       |
-| Push `main`                   | `deploy.yml` | `check` (reuses `ci.yml`), then `build` (`npm ci`, `npm run build`, upload `_site`), then `deploy` (GitHub Pages), then `smoke` (HTTP checks on the live URL). |
+| Trigger                       | Workflow     | What runs                                                                                                                                                                                                                                       |
+| ----------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pull request, push `redesign` | `ci.yml`     | One `check` job: `npm ci`, `npm run lint` (Prettier, ESLint, Stylelint, build, html-validate), Playwright browsers (cached), `npm test`.                                                                                                        |
+| Push `main`                   | `deploy.yml` | `build` (`npm ci`, `npm run build`, upload `_site`), then `check` (source lint, then html-validate and `npm test` on the downloaded artifact), then `deploy` (needs both; publishes that artifact), then `smoke` (HTTP checks on the live URL). |
 
 Why it is built this way:
 
@@ -52,17 +52,22 @@ Not verified: fork-PR approval policy and the Pages "enforce HTTPS" certificate 
 
 **Recommendation:** don't add it to `ci.yml` or to the required checks. Add a separate `wp-tests.yml` when production WordPress work starts (roadmap T35), triggered by `workflow_dispatch` and by pull requests that change `wordpress/**`, `config/cms*.js`, `scripts/wp.mjs` or `tests-wp/**`. Keep it **non-required**: a required check skipped by a path filter never reports, which leaves the PR stuck as "pending". Until then, keep running `npm run test:wp` locally after plugin or CMS-client changes, as CLAUDE.md says.
 
-## Testing and deploying the same artifact (future)
+## Testing and deploying the same artifact
 
-Today the same commit is built three or four times: inside `npm run lint`, inside `npm test`'s web server, again in the deploy `build` job, and the tested output is never the thing uploaded. With static placeholder content that is harmless; once WordPress content feeds the build, a photo published between the test build and the deploy build means **what ships was never tested**.
+Done in roadmap T22 (2026-12-17). `deploy.yml` builds once:
 
-Target design, "build once, test it, ship it":
+1. `build` runs `npm ci` and `npm run build` (with the `WORDPRESS_URL` repository variable, empty until T29) and uploads `_site` with `upload-pages-artifact`. `.cache/` (processed photos, named by content hash) is restored and saved with `actions/cache`, so unchanged photos are not re-encoded.
+2. `check` lints the source (`npm run lint:src`), downloads that artifact (`actions/download-artifact`), unpacks it to `_site`, runs html-validate on it and `npm test` with `SITE_DIR=_site`, which makes `playwright.config.js` serve the folder and skip its own build.
+3. `deploy` `needs: [build, check]` and runs only `deploy-pages`, which publishes the artifact `build` uploaded. A failed build or check never reaches it, so the live site is untouched.
 
-1. A `build` job runs `npm ci` and `npm run build` (with the production WordPress env), then uploads `_site` with `upload-pages-artifact`.
-2. A `test` job downloads that artifact and serves it (`http-server`) for Playwright. This needs a config switch so Playwright skips its own build, e.g. `SKIP_BUILD=1` or a `SITE_DIR` variable in `playwright.config.js`'s `webServer.command`, plus the lint and html-validate steps reading the downloaded `_site`.
-3. `deploy` `needs: [build, test]` and deploys the artifact that was tested, byte for byte.
+`ci.yml` stays self-contained (it builds in lint and again in `npm test`) for fast PR feedback. `tests/ci-config.spec.js` asserts the job graph, the single build and the `SITE_DIR` switch.
 
-Fast PR feedback can keep the current self-contained `ci.yml`; only the `main` deploy path needs the single-artifact flow. This is roadmap T22, which must land before the build reads production WordPress (T29). Related: persist `.cache/` with `actions/cache` so image processing isn't repeated.
+Limits to remember:
+
+- Specs that build into a scratch folder (`cms-build`, `services`, `seo` commercial, `booking-config`) test the source, not the artifact; they run in `check` too, hermetically.
+- Once the build reads production WordPress (T29), the artifact holds real galleries, so placeholder-specific specs (all six galleries, photo counts) will not fit it. T29 must decide which specs run against the artifact.
+- Until `SITE_ENV: production` is set on the build (T29), an unset or mistyped `WORDPRESS_URL` ships placeholders and the tests still pass. T29 must set it. Also check then that `config/cms-media.js` re-verifies a cached original's hash, not only a fresh download.
+- The image cache is never pruned by the action (entries expire after 7 days unused); a replaced photo leaves its old files in it, harmless.
 
 ## Rebuilds when WordPress content changes
 

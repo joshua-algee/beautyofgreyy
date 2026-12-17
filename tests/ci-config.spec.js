@@ -66,3 +66,76 @@ test("deploy.yml smoke-tests the live site after publishing", () => {
     /page_url:\s*\$\{\{\s*steps\.deployment\.outputs\.page_url/,
   );
 });
+
+// Build once, test that artifact, deploy it (roadmap T22, docs/ci-cd.md).
+const deployText = workflows.find((w) => w.name === "deploy.yml")?.text ?? "";
+/** The text of one top-level job in deploy.yml. */
+const job = (/** @type {string} */ name) => {
+  const m = deployText.match(
+    new RegExp(
+      String.raw`^  ${name}:\n([\s\S]*?)(?=^  [\w-]+:\n|(?![\s\S]))`,
+      "m",
+    ),
+  );
+  expect(m, `deploy.yml has a ${name} job`).toBeTruthy();
+  return m?.[1] ?? "";
+};
+
+test("deploy.yml builds the site exactly once", () => {
+  expect(deployText).not.toMatch(/uses:\s*\.\/\.github\/workflows\/ci\.yml/);
+  expect(deployText.match(/npm run build\b/g) ?? []).toHaveLength(1);
+  expect(job("build")).toContain("npm run build");
+  // `npm run lint` and `npm test` would each build again.
+  expect(deployText).not.toMatch(/npm run (lint|check)\s*$/m);
+  expect(deployText).not.toMatch(/eleventy/);
+});
+
+test("the build job's image cache and upload feed the pipeline", () => {
+  const build = job("build");
+  expect(build).toMatch(/actions\/cache@[0-9a-f]{40}/);
+  expect(build).toContain("path: .cache");
+  expect(build).toMatch(/actions\/upload-pages-artifact@/);
+  expect(build).toMatch(/path:\s*_site/);
+});
+
+test("check tests the artifact that build uploaded, not a rebuild", () => {
+  const check = job("check");
+  expect(check).toMatch(/needs:\s*build\b/);
+  expect(check).toMatch(/actions\/download-artifact@[0-9a-f]{40}/);
+  expect(check).toMatch(/name:\s*github-pages/);
+  expect(check).toContain("SITE_DIR: _site");
+  expect(check).toContain("npm test");
+  expect(check).toContain("html-validate");
+  expect(check).not.toContain("npm run build");
+});
+
+test("deploy publishes only after build and check pass, and only the tested artifact", () => {
+  const deploy = job("deploy");
+  expect(deploy).toMatch(/needs:\s*\[\s*build,\s*check\s*\]/);
+  expect(deploy).toMatch(/actions\/deploy-pages@/);
+  // Nothing here may produce a different artifact.
+  expect(deploy).not.toMatch(/upload-pages-artifact|checkout|\brun:/);
+  expect(job("smoke")).toMatch(/needs:\s*deploy\b/);
+});
+
+test("Playwright serves SITE_DIR without building when it is set", async () => {
+  const load = async (/** @type {string | undefined} */ dir) => {
+    const saved = process.env.SITE_DIR;
+    if (dir === undefined) delete process.env.SITE_DIR;
+    else process.env.SITE_DIR = dir;
+    try {
+      const url = new URL("../playwright.config.js", import.meta.url);
+      url.search = `?site-dir=${dir ?? "none"}`;
+      return (await import(url.href)).default.webServer.command;
+    } finally {
+      if (saved === undefined) delete process.env.SITE_DIR;
+      else process.env.SITE_DIR = saved;
+    }
+  };
+  const served = await load("some-dir");
+  expect(served).toContain("http-server some-dir");
+  expect(served).not.toContain("build");
+  const local = await load(undefined);
+  expect(local).toContain("npm run build");
+  expect(local).toContain("http-server _site");
+});
