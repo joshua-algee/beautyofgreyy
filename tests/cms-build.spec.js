@@ -339,6 +339,14 @@ test("responsive AVIF/WebP/JPEG without metadata; originals never published", as
     expect(picture).toContain(`type="${type}"`);
   expect(picture).toMatch(/480w.*800w/);
   expect(html).not.toContain(mock.url);
+  // The page's CSP is img-src 'self' (T26): every image URL must be local.
+  const urls = [...html.matchAll(/\b(?:src|srcset)="([^"]+)"/g)].flatMap((m) =>
+    m[1].split(",").map((u) => u.trim().split(/\s+/)[0]),
+  );
+  expect(urls.length).toBeGreaterThan(0);
+  expect(urls.filter((u) => /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(u))).toEqual(
+    [],
+  );
 
   const files = readdirSync(join(out, "img"));
   expect(files.length).toBeGreaterThan(0);
