@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node 'C:\\Users\\Owner\\.Documents\\.Most Used Folders\\Projects\\mirawebsite\\.codex\\hooks\\format-and-lint.mjs'",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -119,6 +119,9 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - Production checklist (PHP extensions, ImageMagick allow-list policy, rate limiting, 2FA) is in `docs/cms.md` under "Production requirements".
 - New or bumped GitHub Action: pin the commit SHA, not the tag name, and keep the `# vX.Y.Z` comment (`tests/ci-config.spec.js` requires it). For annotated tags, `gh api repos/<o>/<r>/git/ref/tags/<tag>` returns the tag object, so follow `object.sha` through `git/tags/<sha>` to the commit.
 - When summarising `npm run check`, use `tail`, not `grep passed|failed`: test names contain those words.
+- Paginated templates (the gallery pages) appear once in `collections.all`, so anything listing every page (the sitemap) must also loop `photos.galleries`.
+- Mocked-WordPress builds in `tests/cms-build.spec.js` fail with "No published gallery has photos yet" unless the test adds at least one gallery photo, the same rule as `tests-wp/`.
+- Regexes written through a shell heredoc or `node -e` lose backslashes (`s` becomes `s`). Use the Edit tool, or `String.raw` in JS, for any regex or `RegExp` string.
 - Expected skips (2026-12-17: 94): mobile copies of Node, build and viewport specs, 2 desktop-only booking keyboard tests and 2 real-photo `fixme`s. If the count changes, group the skips with `--reporter=json` (by project, file and annotation) before trusting a green run.
 
 ## Known issues
