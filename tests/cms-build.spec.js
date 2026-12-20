@@ -93,6 +93,18 @@ async function setup() {
 
 test("link previews use the real hero photo as a clean 1200x630 JPEG", async () => {
   const { state, mock, photo, env } = await setup();
+  // The hero master carries GPS, a serial number and XMP, like a camera file.
+  const hero = await photo(
+    80,
+    100,
+    { alt: "Slot hero" },
+    { gps: true, xmp: true },
+  );
+  const master = state.files.get(new URL(hero.src).pathname).buf;
+  expect(await inspect(master)).toMatchObject({ exif: true, xmp: true });
+  state.slots = state.slots.map((s) =>
+    s.slug === "hero" ? slot("hero", hero) : s,
+  );
   state.galleries[0] = gallery("portraits", [await photo(120, 80)]);
   const out = await build(env);
   const html = read(out, "about.html");
@@ -110,7 +122,9 @@ test("link previews use the real hero photo as a clean 1200x630 JPEG", async () 
     height: 630,
     exif: false,
     xmp: false,
+    iptc: false,
   });
+  expect(readFileSync(file).toString("latin1")).not.toContain("Serial-0042");
   expect(read(out, "thank-you.html")).not.toContain("og:image");
   await mock.close();
 });
