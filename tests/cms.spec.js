@@ -207,6 +207,57 @@ test.describe("fetchCmsContent", () => {
     }
   });
 
+  test("WordPress-supplied text never puts line breaks or log commands in an error", async () => {
+    const evil = "x\n::error::pwned\r\nmore.jpg";
+    const cases = [
+      ["filename", (p) => ((p.alt = ""), (p.filename = evil)), /alt text/],
+      ["mime", (p) => (p.mime = "image/png" + evil), /type/],
+      ["width", (p) => (p.width = evil), /width/],
+      ["src", (p) => (p.src = "https://evil.example.test/" + evil), /origin/],
+    ];
+    for (const [name, change, message] of cases) {
+      const { state, mock, config } = await fullState();
+      change(state.galleries[0].bog_photos[0]);
+      const err = await fetchCmsContent(config).then(
+        () => null,
+        (e) => e,
+      );
+      expect(err?.message, name).toMatch(message);
+      expect(err.message, name).not.toMatch(/[\r\n]/);
+      expect(err.message, name).not.toContain("::error::");
+      await mock.close();
+    }
+  });
+
+  test("a duplicate entry's slug is printed safely", async () => {
+    const { state, mock, config } = await fullState();
+    const evil = "x\n::error::injected";
+    state.galleries.push({ ...state.galleries[0], id: 98, slug: evil });
+    state.galleries.push({ ...state.galleries[0], id: 99, slug: evil });
+    const err = await fetchCmsContent(config).then(
+      () => null,
+      (e) => e,
+    );
+    expect(err?.message).toMatch(/Duplicate/);
+    expect(err.message).not.toMatch(/[\r\n]/);
+    await mock.close();
+  });
+
+  test("an oversized API response stops the build instead of filling memory", async () => {
+    const { state, mock, config } = await fullState();
+    state.handler = (req, res) => {
+      if (!req.url?.includes("/wp-json/")) return false;
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "X-WP-TotalPages": "1",
+      });
+      res.end("[" + " ".repeat(9 * 1024 * 1024) + "]");
+      return true;
+    };
+    await expect(fetchCmsContent(config)).rejects.toThrow(/too large/i);
+    await mock.close();
+  });
+
   test("invalid photo references are rejected", async () => {
     const tamper = [
       [

@@ -58,7 +58,7 @@ Do these in order. Nothing here is started until the user says so: each step exp
 
 - **T34 Logo, favicon and contact links**, as soon as Miranda supplies a logo, email, social links or service area (only real values; Best Practices stays at 96 until a favicon exists).
 - **T35 `wp-tests.yml`**: the real-WordPress suite in CI on PRs that touch `wordpress/**`, `config/cms*.js` or `tests-wp/**`, never a required check ([ci-cd.md](ci-cd.md)).
-- **T37 Pre-production review follow-ups**: the six unrelated findings in [security.md](security.md) (password-protected galleries, anonymous REST allow-list, uploads PHP rule, workflow hardening, build log sanitising, rebuild token scope). Do items 2, 3, 6 with `npm run test:wp` before T28.
+- [ ] **T37 Pre-production review follow-ups.** Items 2 to 6 of the [security.md](security.md) list done 2026-12-21 (password-protected galleries, anonymous REST allow-list, no PHP in uploads, workflow hardening, build log sanitising and response cap). Remaining: item 1, the rebuild token's scope, decided with D12 and built in T25; add the nginx uploads rule to the T23 production stack (acceptance there: a `.php` file in uploads answers 403).
 - **T36 Report a missing gallery**: the build can't tell a deleted gallery from a draft (needs the plugin to expose gallery names publicly).
 - Small cleanups: move the remaining raw px spacing in `style.css` into tokens; visual snapshot tests once real photos settle (Linux baselines).
 - Turning commercial photography back on (`services.commercial`, one switch, [architecture.md](architecture.md)), and analytics (deferred; a cookieless option plus a CSP update) only on the user's request.

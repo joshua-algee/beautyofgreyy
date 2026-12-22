@@ -144,4 +144,6 @@ jobs:
         with:
           node-version-file: .nvmrc
       # Built-ins only, so no `npm ci` is needed. Retries cover CDN propagation.
-      - run: node scripts/smoke.mjs "${{ needs.deploy.outputs.page_url }}"
+      - run: node scripts/smoke.mjs "$PAGE_URL"
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}

@@ -110,6 +110,37 @@ async function get(url, timeoutMs) {
   }
 }
 
+/** Largest API page the build will read; real pages are a few hundred KB. */
+const MAX_API_BYTES = 8 * 1024 * 1024;
+
+/**
+ * WordPress-supplied text, made safe to print in an error (and so in a CI log,
+ * where a line starting "::" is a workflow command): only letters, digits and
+ * _ . - survive, and it is cut short.
+ */
+const plain = (value, max = 80) =>
+  String(value)
+    .replace(/[^\w.-]/g, "_")
+    .slice(0, max);
+
+/** The response body as text, refusing to buffer more than MAX_API_BYTES. */
+async function readBounded(res, url) {
+  const tooLarge = () =>
+    new CmsError(
+      `WordPress sent a response too large to trust (over ${MAX_API_BYTES} bytes) for ${url}`,
+    );
+  if (Number(res.headers.get("content-length")) > MAX_API_BYTES)
+    throw tooLarge();
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of res.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_API_BYTES) throw tooLarge();
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 /** Every item of a paginated collection route. */
 async function getAll(config, route, fields) {
   const items = [];
@@ -129,8 +160,9 @@ async function getAll(config, route, fields) {
     pages = Math.max(total, 1);
     let body;
     try {
-      body = JSON.parse(await res.text());
-    } catch {
+      body = JSON.parse(await readBounded(res, url));
+    } catch (err) {
+      if (err instanceof CmsError) throw err;
       throw new CmsError(`WordPress sent malformed JSON for ${url}`);
     }
     if (!Array.isArray(body)) {
@@ -160,16 +192,18 @@ function validatePhoto(p, origin, where, needsAlt) {
     fail("invalid src URL");
   }
   if (src.origin !== origin)
-    fail(`src ${p.src} is not on the WordPress origin ${origin}`);
-  if (!MIME_TYPES.includes(p.mime)) fail(`unsupported type ${p.mime}`);
-  if (!isInt(p.width, 1, 20_000)) fail(`invalid width ${p.width}`);
-  if (!isInt(p.height, 1, 20_000)) fail(`invalid height ${p.height}`);
+    fail(
+      `src ${plain(src.href, 200)} is not on the WordPress origin ${origin}`,
+    );
+  if (!MIME_TYPES.includes(p.mime)) fail(`unsupported type ${plain(p.mime)}`);
+  if (!isInt(p.width, 1, 20_000)) fail(`invalid width ${plain(p.width)}`);
+  if (!isInt(p.height, 1, 20_000)) fail(`invalid height ${plain(p.height)}`);
   if (typeof p.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(p.sha256)) {
     fail("invalid sha256");
   }
   const alt = typeof p.alt === "string" ? p.alt.trim() : "";
   const caption = typeof p.caption === "string" ? p.caption.trim() : "";
-  const name = typeof p.filename === "string" ? p.filename : `#${p.id}`;
+  const name = typeof p.filename === "string" ? plain(p.filename) : `#${p.id}`;
   if (needsAlt && !alt)
     fail(`photo ${name} has no alt text (add it in WordPress)`);
   return {
@@ -200,7 +234,7 @@ export async function fetchCmsContent(config) {
       }
       if (item.status !== "publish") continue; // never build drafts/private
       if (bySlug.has(item.slug)) {
-        throw new CmsError(`Duplicate ${kind} "${item.slug}"`);
+        throw new CmsError(`Duplicate ${kind} "${plain(item.slug)}"`);
       }
       bySlug.set(item.slug, item);
     }

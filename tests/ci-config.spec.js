@@ -139,3 +139,43 @@ test("Playwright serves SITE_DIR without building when it is set", async () => {
   expect(local).toContain("npm run build");
   expect(local).toContain("http-server _site");
 });
+
+test("no checkout leaves the job token in .git/config", () => {
+  const bad = [];
+  for (const { name, text } of workflows) {
+    const lines = text.split("\n");
+    lines.forEach((line, i) => {
+      if (!/uses:\s*actions\/checkout@/.test(line)) return;
+      // The step's "with:" block follows; stop at the next step.
+      const rest = [];
+      for (const l of lines.slice(i + 1)) {
+        if (/^\s*-\s/.test(l)) break;
+        rest.push(l);
+      }
+      if (!rest.some((l) => /persist-credentials:\s*false/.test(l)))
+        bad.push(name + ":" + (i + 1));
+    });
+  }
+  expect(bad).toEqual([]);
+});
+
+test("no expression is pasted into a shell command (pass it through env:)", () => {
+  const bad = [];
+  for (const { name, text } of workflows) {
+    const lines = text.split("\n");
+    lines.forEach((line, i) => {
+      const m = line.match(/^(\s*)(?:-\s+)?run:\s*(.*)$/);
+      if (!m) return;
+      const body = [m[2]];
+      if (/^[|>][+-]?$/.test(m[2].trim())) {
+        body.length = 0;
+        for (const l of lines.slice(i + 1)) {
+          if (l.trim() && l.search(/\S/) <= m[1].length) break;
+          body.push(l);
+        }
+      }
+      if (body.some((l) => l.includes("${{"))) bad.push(name + ":" + (i + 1));
+    });
+  }
+  expect(bad).toEqual([]);
+});

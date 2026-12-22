@@ -296,6 +296,16 @@ function bog_featured_photo( int $post_id ): ?array {
 	return $id ? bog_photo( $id ) : null;
 }
 
+/**
+ * A gallery or page photo with a password is never public. WordPress still
+ * lists it as published, and these fields read the content directly, so the
+ * build would otherwise publish it. Checked on the stored password, not the
+ * visitor's cookie, so the answer never depends on who asks.
+ */
+function bog_is_password_protected( int $post_id ): bool {
+	return '' !== (string) get_post_field( 'post_password', $post_id );
+}
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -307,7 +317,7 @@ add_action(
 			'bog_gallery',
 			'bog_photos',
 			array(
-				'get_callback' => fn( $post ) => bog_gallery_photos( (string) get_post_field( 'post_content', $post['id'] ) ),
+				'get_callback' => fn( $post ) => bog_is_password_protected( (int) $post['id'] ) ? array() : bog_gallery_photos( (string) get_post_field( 'post_content', $post['id'] ) ),
 				'schema'       => $schema + array( 'type' => 'array' ),
 			)
 		);
@@ -315,7 +325,7 @@ add_action(
 			'bog_gallery',
 			'bog_cover',
 			array(
-				'get_callback' => fn( $post ) => bog_featured_photo( (int) $post['id'] ),
+				'get_callback' => fn( $post ) => bog_is_password_protected( (int) $post['id'] ) ? null : bog_featured_photo( (int) $post['id'] ),
 				'schema'       => $schema + array( 'type' => array( 'object', 'null' ) ),
 			)
 		);
@@ -323,7 +333,7 @@ add_action(
 			'bog_slot',
 			'bog_photo',
 			array(
-				'get_callback' => fn( $post ) => bog_featured_photo( (int) $post['id'] ),
+				'get_callback' => fn( $post ) => bog_is_password_protected( (int) $post['id'] ) ? null : bog_featured_photo( (int) $post['id'] ),
 				'schema'       => $schema + array( 'type' => array( 'object', 'null' ) ),
 			)
 		);

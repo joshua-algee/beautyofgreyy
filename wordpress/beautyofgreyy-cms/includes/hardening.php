@@ -6,7 +6,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-/** Media, user and oEmbed routes need a login (the site build uses none of them). */
+/**
+ * Anonymous visitors may read exactly the two routes the site build uses
+ * (galleries and page photos, and a single item of each). Every other REST
+ * route, including the index, posts, pages, types, taxonomies, media, users
+ * and oEmbed, needs a login. An allow-list, so a route added by WordPress or a
+ * plugin later is closed by default.
+ */
 add_filter(
 	'rest_pre_dispatch',
 	function ( $result, $server, $request ) {
@@ -15,10 +21,10 @@ add_filter(
 		}
 		// Case-insensitive: WordPress matches /wp/v2/USERS to the users route too.
 		$route = strtolower( (string) $request->get_route() );
-		if ( preg_match( '#^/+wp/v2/+(users|media|comments|search|block-renderer)(/|$)#i', $route ) || preg_match( '#^/+oembed(/|$)#i', $route ) ) {
-			return new WP_Error( 'rest_forbidden', 'Sign in to use this endpoint.', array( 'status' => 401 ) );
+		if ( preg_match( '#^/+wp/v2/+bog-(galleries|slots)(/+[0-9]+)?/*$#i', $route ) ) {
+			return $result;
 		}
-		return $result;
+		return new WP_Error( 'rest_forbidden', 'Sign in to use this endpoint.', array( 'status' => 401 ) );
 	},
 	10,
 	3
@@ -74,6 +80,15 @@ function bog_protect_uploads_dir( string $dir = '' ): void {
 			file_put_contents( "$dir/index.php", "<?php\nhttp_response_code( 403 );\n" );
 		}
 		if ( wp_normalize_path( $dir ) === wp_normalize_path( $base ) ) {
+			// Uploads are re-encoded images: never run code from this tree (Apache;
+			// nginx needs the equivalent rule, see docs/cms.md "Production requirements").
+			$marker   = '# Beautyofgreyy CMS: no scripts in uploads.';
+			$htaccess = "$dir/.htaccess";
+			$existing = file_exists( $htaccess ) ? (string) file_get_contents( $htaccess ) : '';
+			if ( ! str_contains( $existing, $marker ) ) {
+				// Appended, so another plugin's or a restored backup's rules are kept.
+				file_put_contents( $htaccess, $existing . ( '' === $existing ? '' : "\n" ) . $marker . "\n<FilesMatch \"(?i)\\.(php[0-9]?|phtml|phar|pht|phps)$\">\n\tRequire all denied\n</FilesMatch>\n" );
+			}
 			break;
 		}
 		$dir = dirname( $dir );

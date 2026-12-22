@@ -43,7 +43,7 @@ Not fixable on GitHub Pages; each needs a host or CDN in front of the site (for 
 
 The `security-reviewer` agent reviewed the policy, the booking form, the plugin, the CMS client and the workflows. Nothing critical or high; the policy is correct, enforced and breaks nothing. Its one tightening (`default-src 'none'`, no `'self'` in `connect-src`) is applied. Not applied: `require-trusted-types-for 'script'` (allowed in a meta tag and `script.js` has no HTML sinks, but it is untested and WebKit support is partial). Not verified: the no-JavaScript form fallback, where Formspree redirects after a native POST (no live submission was made).
 
-Unrelated findings, **not fixed in T26** (all low unless stated; tracked as roadmap T37):
+Unrelated findings (the six below), tracked as roadmap T37. Items 2 to 6 were fixed on 2026-12-21 (see "T37 remediation"); item 1 waits for D12:
 
 1. _Medium, future design:_ the planned rebuild trigger ([cms.md](cms.md), "Next milestone") keeps a token with Contents read/write in `wp-config.php`; a compromised WordPress could push to the repository. Decide with D12 (a `workflow_dispatch` token with only Actions: write, or the off-WordPress timer). Check whether `main` requiring 0 approvals lets such a token merge its own pull request.
 2. `bog_photos`, `bog_cover` and `bog_photo` (`includes/content.php`) ignore `post_password`, so a password-protected gallery is still published by the build. Return nothing when `post_password_required()`, or skip `protected` items in the build.
@@ -53,3 +53,19 @@ Unrelated findings, **not fixed in T26** (all low unless stated; tracked as road
 6. `config/cms.js` logs the WordPress-supplied `filename` unchanged (newlines or `::workflow-command::` in CI logs; strip to `[w.-]`), and `res.text()` has no size cap (worst case a failed build).
 
 Checked and fine: plugin roles and capabilities, upload cleaning, REST exposure of media and users, app-password gating, CMS client redirects, size and hash checks, cache file naming, workflow permissions and SHA pins, `npm audit` (0, nothing from npm ships to visitors), no secrets in the tree or history. Not checked: Formspree dashboard settings, branch-protection review counts, the Docker files, ImageMagick's handling of unknown PNG chunks. `npm run test:wp` was not run because T26 changed no plugin or CMS-client code.
+
+## T37 remediation (2026-12-21)
+
+Each fix was test-first (red, then green). Finding numbers are from the list above.
+
+| #   | Fix                                                                                                                                                       | Where                    | Test                                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| 2   | Password-protected galleries and page photos return no photos from the REST fields, judged on the stored password, so the build omits them                | `includes/content.php`   | `tests-wp/hardening.spec.js`                                            |
+| 3   | Anonymous REST is an allow-list (the two build routes only); the index, posts, pages, types, taxonomies and the rest return 401                           | `includes/hardening.php` | `tests-wp/hardening.spec.js`                                            |
+| 4   | Uploads never execute PHP: plugin-written `uploads/.htaccess` (Apache); nginx rule documented in [cms.md](cms.md) "Production requirements"               | `includes/hardening.php` | `tests-wp/hardening.spec.js` (a probe `.php` in uploads answers 403)    |
+| 5   | `ci.yml` checkout sets `persist-credentials: false`; `deploy.yml` passes `page_url` through `env:`                                                        | `.github/workflows/`     | `tests/ci-config.spec.js` (every checkout; no `${{ }}` inside a `run:`) |
+| 6   | WordPress-supplied filename, type, size and URL are reduced to `[\w.-]` and cut short before they reach an error; API responses over 8 MiB stop the build | `config/cms.js`          | `tests/cms.spec.js`                                                     |
+
+The focused `security-reviewer` pass found no bypass. Applied from it: the duplicate-entry error now prints its slug through the same sanitiser, and the uploads `.htaccess` is appended to (not skipped) when one exists and also covers `.phps`. Checked and not reproducible on this WordPress: an anonymous `OPTIONS` request does not reveal other routes (kept as a test). Not tested: the 8 MiB cap's streaming path (gzip or chunked bodies) was only checked by hand by the reviewer.
+
+Limits: the allow-list and the password check are enforced by the plugin, so they only protect a WordPress that runs it. The `.htaccess` rule does nothing on nginx (use the documented server rule). Photo downloads were already capped at 50 MB. Still open: finding 1 (rebuild token scope), decided with D12; and `require actions pinned to a full SHA` in GitHub settings (needs approval).
