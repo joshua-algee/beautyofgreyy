@@ -117,13 +117,15 @@ An edit hook (`.claude/hooks/format-and-lint.mjs`) Prettier-formats each edited 
 - The vendored taste skill's `scripts/copy-lint.mjs` works standalone on built HTML (`node .agents/skills/design-taste-frontend/scripts/copy-lint.mjs <page.html> --kind service`; local only, no browser). Its `check.mjs`, `consistency.mjs` and `gate.mjs` need the skill's own kit.
 - Mutation checks without touching the tree: copy `src`, `config`, `tests` and the root config files into the scratchpad, link `node_modules` with `cmd /c mklink /J`, mutate the copy, run Playwright there. Remove the junction with `cmd /c rmdir <copy>\node_modules` BEFORE deleting the copy (a recursive delete follows the link), then confirm with `npm ls --depth=0`.
 - Plugin PHP uses tabs: match single lines with the exact tab depth (function bodies are 1 tab, inside `try`/`if` 2), because multi-line `old_string`s often fail to match here.
+- Anonymous REST is an allow-list (`wordpress/beautyofgreyy-cms/includes/hardening.php`): only `/wp/v2/bog-galleries` and `/wp/v2/bog-slots` answer without a login. A new route or field the build reads must be added there (and to `tests-wp/hardening.spec.js`), or it gets 401. Password-protected galleries and slots return empty photo fields (`content.php`), so the build omits them.
+- Docker Desktop may be off (`docker info` fails with "pipe ... not found"). Start it with `Start-Process "C:\Program Files\Docker\Docker\Docker Desktop.exe"`, then poll `docker info --format '{{.ServerVersion}}'` until it answers before `test:wp` or `wp:start`.
 - Production checklist (PHP extensions, ImageMagick allow-list policy, rate limiting, 2FA) is in `docs/cms.md` under "Production requirements".
 - New or bumped GitHub Action: pin the commit SHA, not the tag name, and keep the `# vX.Y.Z` comment (`tests/ci-config.spec.js` requires it). For annotated tags, `gh api repos/<o>/<r>/git/ref/tags/<tag>` returns the tag object, so follow `object.sha` through `git/tags/<sha>` to the commit.
 - When summarising `npm run check`, use `tail`, not `grep passed|failed`: test names contain those words.
 - Paginated templates (the gallery pages) appear once in `collections.all`, so anything listing every page (the sitemap) must also loop `photos.galleries`.
 - Mocked-WordPress builds in `tests/cms-build.spec.js` fail with "No published gallery has photos yet" unless the test adds at least one gallery photo, the same rule as `tests-wp/`.
 - Regexes written through a shell heredoc or `node -e` lose backslashes (`s` becomes `s`). Use the Edit tool, or `String.raw` in JS, for any regex or `RegExp` string.
-- Expected skips (2026-12-17: 94): mobile copies of Node, build and viewport specs, 2 desktop-only booking keyboard tests and 2 real-photo `fixme`s. If the count changes, group the skips with `--reporter=json` (by project, file and annotation) before trusting a green run.
+- Expected skips (2026-12-21: 114): mobile copies of Node, build, security-source and viewport specs, 2 desktop-only booking keyboard tests and 2 real-photo `fixme`s. Each new Node-only spec adds one skip. If the count changes, group the skips with `--reporter=json` (by project, file and annotation) before trusting a green run.
 
 ## Known issues
 
