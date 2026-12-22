@@ -22,13 +22,13 @@ Reviewed 2026-12-15; type-of-shoot field removed 2026-12-17. All behavior below 
 
 Each submission is emailed by Formspree to the address on the Formspree account that owns the form (subject "New booking request from beautyofgreyy.com"). If the client gave an email, replying to that email reaches them; otherwise she calls the phone number. Submissions are also listed in the Formspree dashboard. This is an inquiry, not an appointment: the thank-you page and form both say availability is confirmed by Miranda.
 
-## Manual acceptance test (live delivery, not yet done)
+## Manual acceptance test (live delivery, done: user confirmed 2026-12-21)
 
 1. On the deployed site open `/pricing.html` and click "Book 1 Hour": confirm Full Session is preselected.
 2. Submit with a real name, a phone number, an email you can read, a date and a short message labelled TEST. You should land on the thank-you page.
 3. Confirm the email arrives in Miranda's inbox (check spam; Formspree may ask her to confirm the form on first use), shows every field, and that Reply goes to the email you entered.
 4. Check the submission appears in the Formspree dashboard.
-5. Record the date here and tick T32 in the roadmap.
+5. Record the date here and tick T32 in the roadmap. (Done 2026-12-21: the user reported the test submission reached the inbox.)
 
 ## Diagnosis log
 

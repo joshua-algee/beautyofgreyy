@@ -4,6 +4,10 @@ The one plan from today's `redesign` branch to a production site that Miranda ru
 
 How to use it: start a session with "Do T# from docs/roadmap.md". Each task is test-first where it changes behavior (CLAUDE.md) and ends with `npm run check` (plus `/verify` for visual work). Tick it off here in the same change, with the date. **Blocker** = launch can't happen without it; **Should** = do before launch unless time forces otherwise; **Later** = optional or post-launch.
 
+## Checkpoint (2026-12-21): development paused for server setup
+
+The user is setting up the Dell OptiPlex (Linux, Docker, base infrastructure) separately and will supply its configuration. The committed `redesign` state is the checkpoint; nothing is pushed or merged. Frontend, CMS plugin, CI and the T37 security fixes (items 2 to 6) are done. Blocked on the server: D10 to D13 (confirm against what the user actually installs), T23 to T25, T27 to T31 and the T37 leftovers (rebuild-token scope with D12, nginx uploads rule in T23). Not blocked: T34 (needs a logo). Resume by reading the OptiPlex details first, then record D10 to D13 here.
+
 ## Where things stand (verified 2026-12-17)
 
 | Area                             | State                                                                                                                                                                                                    |
@@ -12,7 +16,7 @@ How to use it: start a session with "Do T# from docs/roadmap.md". Each task is t
 | Tests                            | `npm run check` green: 400 passed, 94 skipped (mobile deduplication, 2 desktop-only keyboard tests, 2 `fixme` real-photo tests), 0 failed. `npm audit`: 0 vulnerabilities. `npm run test:wp`: 42 passed. |
 | CI/CD                            | `ci.yml` on PRs and `redesign`; `deploy.yml` on `main` → GitHub Pages, then a live smoke test. Actions SHA-pinned, Node in `.nvmrc`. `deploy.yml` builds once, tests that artifact and deploys it (T22). |
 | CMS (plugin + build client)      | Done and tested against local Docker WordPress ([cms.md](cms.md)). No production WordPress yet, so every build, including the live site, uses labelled placeholders.                                     |
-| Booking                          | Code done. Live delivery to Miranda's inbox never confirmed (T32).                                                                                                                                       |
+| Booking                          | Code done. Live delivery confirmed by the user 2026-12-21 (T32).                                                                                                                                         |
 | Live site (`beautyofgreyy.com`)  | Still the 2026-12-15 build (older design, placeholders). The approved design is on `redesign` only.                                                                                                      |
 | SEO, 404, favicon, security meta | 404, sitemap, robots, canonical, Open Graph and JSON-LD done (T21); meta CSP and referrer policy done (T26). No favicon until a logo exists (T34).                                                       |
 
@@ -51,7 +55,7 @@ Do these in order. Nothing here is started until the user says so: each step exp
 ## Phase 3: Content and launch (needs Miranda)
 
 - [ ] **T31 Miranda's photos.** Blocker. Needs T29. Walk Miranda through [client-guide.md](client-guide.md) on the real system; she uploads the first batch with her own alt text. Then flip the two `fixme` real-photo tests (they run against the production build), and settle the design questions only real photos can answer ([design.md](design.md), "Waiting on real photography"). Update the client guide wherever the real setup differs.
-- [ ] **T32 Booking delivery.** Blocker, independent of everything else (can be done today). One labelled TEST submission on the live site, confirmed in Miranda's inbox ([booking.md](booking.md), "Manual acceptance test").
+- [x] **T32 Booking delivery.** Done 2026-12-21 (user confirmed the TEST submission arrived). One labelled TEST submission on the live site, confirmed in Miranda's inbox ([booking.md](booking.md), "Manual acceptance test").
 - [ ] **T33 Launch checks and release.** Blocker. `site-auditor` on the production build (budgets: LCP < 2.5 s, CLS < 0.1, home transfer < 1.5 MB, Performance ≥ 90, Accessibility/SEO/Best Practices 100); a manual keyboard and screen-reader pass; `code-review` of `redesign` vs `main`; the user's cross-device check; the user approves and merges; watch the deploy and the live smoke test; submit the sitemap in Search Console (user).
 
 ## Later (optional and post-launch)
@@ -83,7 +87,7 @@ Do these in order. Nothing here is started until the user says so: each step exp
 
 The plan approved on 2026-11-26 ran Phases 0-9 (T1-T20, D1-D9). Its outcome:
 
-- **Done:** T1 Eleventy migration (2026-11-26), T2b first deploy (PR #1), T6 image pipeline, T14a booking destination, T19 headless WordPress CMS (all 2026-12-15); T5 tokens and self-hosted fonts, T8 nav/footer, T9 Home, T10 Portfolio and gallery pages, T11 pricing CTAs, T12 About and Thank-you (the approved redesign, 2026-12-17). Booking code (T14) is done; only its live check remains (now T32).
+- **Done:** T1 Eleventy migration (2026-11-26), T2b first deploy (PR #1), T6 image pipeline, T14a booking destination, T19 headless WordPress CMS (all 2026-12-15); T5 tokens and self-hosted fonts, T8 nav/footer, T9 Home, T10 Portfolio and gallery pages, T11 pricing CTAs, T12 About and Thank-you (the approved redesign, 2026-12-17). Booking code (T14) is done; its live check passed 2026-12-21 (T32).
 - **Superseded:** T3 brief and T4 creative directions (the approved design and [design.md](design.md) replace them, so there will be no `brief.md`); T7 component macros (the approved pages are built from shared layouts and partials, with no duplication worth abstracting); T2 and its `pricing.json` (each price appears once on the site, guarded by `design.spec.js`, so moving them into data adds indirection without removing duplication).
 - **Folded into new tasks:** T12's 404 page and T15 SEO → T21; T13 photo intake → T31; T16 accessibility/performance pass and T18 release → T33; T17 hardening → T26; T20 production WordPress → T22-T25 and T27-T29; the logo from T8 → T34.
 - **Decisions:** D1 `.html` URLs and D7 early deploy ([architecture.md](architecture.md)), D4 optional email, D5 analytics deferred (2026-11-26). D2 kept the nav label "Pricing" and D6 chose no photo viewer (gallery pages already show every photo whole, up to 88vh), both delegated to Claude and settled by the approved design. D3 creative direction approved by the user 2026-12-17. D8 (hosting) resolved by the user 2026-12-17: self-hosted on the OptiPlex, with the open details now D10-D13. D9 (`SITE_ENV: production`) is no longer a separate decision: it ships with T29, when there is a WordPress to point at.
