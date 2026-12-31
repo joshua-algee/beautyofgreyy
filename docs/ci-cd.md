@@ -41,7 +41,7 @@ Nothing was changed. Findings and suggestions, all for the owner to decide:
 | Secrets and variables | None at repository level.                                                                                                                  | `WORDPRESS_URL` will be the first variable (T29). It is not secret: the REST API is public by design.                                                                        |
 | Merge options         | Merge commit, squash and rebase allowed; branches not auto-deleted.                                                                        | `redesign` is long-lived, so auto-delete would be wrong for it; leave as is.                                                                                                 |
 
-Not verified: fork-PR approval policy and the Pages "enforce HTTPS" certificate renewal beyond its 2027-02-01 expiry (GitHub renews it automatically).
+Re-read on 2026-12-31: branch, environment and Actions settings as above, no repository variables or secrets, Pages enforces HTTPS. The fork pull-request policy, not checked before, is `first_time_contributors`; the recommendation is in [roadmap.md](roadmap.md#remaining-risks-reviewed-2026-12-31). Not verified: certificate renewal beyond its 2027-02-01 expiry (GitHub renews it automatically).
 
 ## Should the WordPress integration tests run in CI?
 

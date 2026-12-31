@@ -70,6 +70,20 @@ The focused `security-reviewer` pass found no bypass. Applied from it: the dupli
 
 Limits: the allow-list and the password check are enforced by the plugin, so they only protect a WordPress that runs it. The `.htaccess` rule does nothing on nginx (use the documented server rule). Photo downloads were already capped at 50 MB. Still open: `require actions pinned to a full SHA` in GitHub settings (needs approval).
 
+## Dependency advisories (2026-12-31)
+
+`npm audit` reported 11 packages (9 high, 2 moderate) from five root causes, all in development dependencies. `npm audit --omit=dev` reported 0: nothing from npm ships to visitors. They did run on developer machines and in the CI and deploy builds.
+
+| Root cause                                                                                                                                          | Reached through (all transitive)      | Where it runs    | Exposure here                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `domutils` CPU and stack exhaustion on deeply nested markup (high); also flagged `htmlparser2`, `posthtml*`, `@11ty/eleventy` and its bundle plugin | `@11ty/eleventy` HTML post-processing | every build      | Low: it parses our own templates, and WordPress text is autoescaped, so it cannot create nesting                         |
+| `ws` memory and CPU exhaustion from crafted WebSocket frames (high)                                                                                 | `@11ty/eleventy-dev-server`           | `npm run serve`  | The dev server listens on all interfaces, so another device on the same network could stall it. Not in CI or on the site |
+| `js-yaml` CPU exhaustion (high)                                                                                                                     | `@11ty/eleventy`, its front matter    | every build      | None in practice: only front matter and data files from this repository                                                  |
+| `minimatch` slow or memory-hungry patterns (moderate)                                                                                               | `eslint`                              | lint (local, CI) | None in practice: patterns come from our own config                                                                      |
+| `@isaacs/nonrecursive-glob-match`, the same `minimatch` flaw (moderate)                                                                             | `eslint`'s `minimatch`                | lint (local, CI) | As above                                                                                                                 |
+
+Fixed with `npm audit fix` (no `--force`, no major upgrade): `@11ty/eleventy` 3.1.8 → 3.2.0 (released to clear these; swaps `posthtml` for `@11ty/posthtml-core`), `ws` 8.23.4, `js-yaml` 4.3.3, `minimatch` 11.0.31. `npm audit` then reported 0, and the built site was byte-identical before and after. `main` keeps the old versions until the next merge.
+
 ## Automatic publishing (2026-12-31)
 
 Closes finding 1. The GitHub token is not in WordPress at all: a separate container holds it, with only Actions read/write on this one repository, so neither it nor a broken-into WordPress can change code. Design and reasons: [publishing.md](publishing.md).

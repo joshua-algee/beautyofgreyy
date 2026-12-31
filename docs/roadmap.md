@@ -4,21 +4,23 @@ The one plan from today's `redesign` branch to a production site that Miranda ru
 
 How to use it: start a session with "Do T# from docs/roadmap.md". Each task is test-first where it changes behavior (CLAUDE.md) and ends with `npm run check` (plus `/verify` for visual work). Tick it off here in the same change, with the date. **Blocker** = launch can't happen without it; **Should** = do before launch unless time forces otherwise; **Later** = optional or post-launch.
 
-## Checkpoint (2026-12-21): development paused for server setup
+## Checkpoint (2026-12-31): development complete, server setup not started
 
-The user is setting up the Dell OptiPlex (Linux, Docker, base infrastructure) separately and will supply its configuration. The committed `redesign` state is the checkpoint; nothing is pushed or merged. Frontend, CMS plugin, CI and the T37 security fixes (items 2 to 6) are done. Blocked on the server: D10, D11 and D13 (confirm against what the user actually installs), T23, T24, T27 to T31 and the T37 leftover (nginx uploads rule in T23). T25 was built ahead of the server on 2026-12-31. Not blocked: T34 (needs a logo). Resume by reading the OptiPlex details first, then record D10 to D13 here.
+Everything that can be built without the server is done: the approved design, the client's logo (T34), the motion system and responsive fixes ([design.md](design.md)), the CMS plugin, automatic publishing (T25, switched off), CI/CD and the security fixes. `redesign` is not merged into `main`, so the live site is still the 2026-12-15 build. Blocked on the server: D10, D11 and D13, then T23, T24, T27 to T31 and the T37 leftover. Resume by reading the OptiPlex details first, then record D10, D11 and D13 here. What must be true before production is under [Remaining risks](#remaining-risks-reviewed-2026-12-31).
 
-## Where things stand (verified 2026-12-17)
+## Where things stand (verified 2026-12-31)
 
-| Area                             | State                                                                                                                                                                                                    |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Design and pages                 | **Approved** 2026-12-17 ([design.md](design.md)). Home, About, Pricing, Portfolio + six gallery pages, Booking, Thank-you. Commercial is built but switched off.                                         |
-| Tests                            | `npm run check` green: 400 passed, 94 skipped (mobile deduplication, 2 desktop-only keyboard tests, 2 `fixme` real-photo tests), 0 failed. `npm audit`: 0 vulnerabilities. `npm run test:wp`: 42 passed. |
-| CI/CD                            | `ci.yml` on PRs and `redesign`; `deploy.yml` on `main` → GitHub Pages, then a live smoke test. Actions SHA-pinned, Node in `.nvmrc`. `deploy.yml` builds once, tests that artifact and deploys it (T22). |
-| CMS (plugin + build client)      | Done and tested against local Docker WordPress ([cms.md](cms.md)). No production WordPress yet, so every build, including the live site, uses labelled placeholders.                                     |
-| Booking                          | Code done. Live delivery confirmed by the user 2026-12-21 (T32).                                                                                                                                         |
-| Live site (`beautyofgreyy.com`)  | Still the 2026-12-15 build (older design, placeholders). The approved design is on `redesign` only.                                                                                                      |
-| SEO, 404, favicon, security meta | 404, sitemap, robots, canonical, Open Graph and JSON-LD done (T21); meta CSP and referrer policy done (T26). Logo, favicon set and footer mark done (T34, 2026-12-30).                                   |
+| Area                             | State                                                                                                                                                                                                     |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Design and pages                 | **Approved** 2026-12-17 ([design.md](design.md)). Home, About, Pricing, Portfolio + six gallery pages, Booking, Thank-you. Commercial is built but switched off.                                          |
+| Tests                            | `npm run check` green: 680 passed, 132 skipped (mostly mobile copies of Node and build specs), 0 failed. `npm run test:wp`: 75 passed. Both on Node 26.15.1. `npm audit`: 0 vulnerabilities.              |
+| CI/CD                            | `ci.yml` on PRs and `redesign`; `deploy.yml` on `main` → GitHub Pages, then a live smoke test. Actions SHA-pinned, Node in `.nvmrc`. `deploy.yml` builds once, tests that artifact and deploys it (T22).  |
+| CMS (plugin + build client)      | Done and tested against local Docker WordPress ([cms.md](cms.md)). No production WordPress yet, so every build, including the live site, uses labelled placeholders.                                      |
+| Booking                          | Code done. Live delivery confirmed by the user 2026-12-21 (T32).                                                                                                                                          |
+| Automatic publishing             | Built and tested against a mocked GitHub (T25). **Off**: the switch defaults to `false`, the local stack has no publisher, a WordPress marked `local` is refused, and GitHub has no variables or secrets. |
+| Motion and responsive layout     | Done ([design.md](design.md), "Motion").                                                                                                                                                                  |
+| Live site (`beautyofgreyy.com`)  | Still the 2026-12-15 build (older design, placeholders). The approved design is on `redesign` only.                                                                                                       |
+| SEO, 404, favicon, security meta | 404, sitemap, robots, canonical, Open Graph and JSON-LD done (T21); meta CSP and referrer policy done (T26). Logo, favicon set and footer mark done (T34, 2026-12-30).                                    |
 
 ## Launch definition
 
@@ -31,6 +33,44 @@ Unchanged: Eleventy builds a static site, GitHub Actions tests and deploys it to
 New: production WordPress runs in Docker Compose on the OptiPlex. Without opening a port on the home router, it has to be reachable by Miranda's browser (to edit) and by GitHub's runners (to build). The recommended way is an outbound-only Cloudflare Tunnel (the domain's DNS is already on Cloudflare) with Cloudflare Access in front of the whole WordPress hostname (D11). A saved change triggers a `deploy.yml` run ([publishing.md](publishing.md)).
 
 ---
+
+## Remaining risks (reviewed 2026-12-31)
+
+The limitations accepted in the security and DevOps reviews ([security.md](security.md), [publishing.md](publishing.md), [ci-cd.md](ci-cd.md), [cms.md](cms.md)). GitHub settings were re-read that day.
+
+**Must resolve before production**
+
+| Risk                                                                                                                 | Resolved by |
+| -------------------------------------------------------------------------------------------------------------------- | ----------- |
+| A hijacked Photo Manager account changes the live site within minutes: two-factor and login rate limiting are needed | T28, T29    |
+| The host needs the ImageMagick allow-list and limits, the PHP upload limits, HTTPS and environment type `production` | T23         |
+| Scheduled galleries publish only with real cron                                                                      | T23         |
+| nginx only (D10 recommends Apache, which is covered): `.php` in uploads must answer 403                              | T23, T37    |
+| No backup of WordPress exists, and no restore has been practised                                                     | T24, T29    |
+| The publishing chain has never run against GitHub or Cloudflare Access; GitHub refuses it until `redesign` is merged | T29         |
+
+**Recommended before production** (the GitHub settings need your approval)
+
+| Risk                                                                                                                                                                                       | Action                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| The repository is public and the image cache will hold full-size originals; only first-time contributors need approval to run a workflow, and a pull request's workflow can read the cache | Settings → Actions → General: require approval for all outside contributors, before T29 |
+| GitHub does not require actions to be pinned to a SHA (every action is, and a test checks)                                                                                                 | Turn the setting on                                                                     |
+| A silent failure (server off, publisher stopped, backup not run) goes unnoticed                                                                                                            | T30                                                                                     |
+| The upload processing-time factor was measured on the development machine                                                                                                                  | Re-measure on the OptiPlex (T28)                                                        |
+| The booking form without JavaScript (native POST and redirect) is untested live                                                                                                            | T33                                                                                     |
+
+**Safe to defer**
+
+| Risk                                                                               | Why it can wait                                                                                                  |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Pages sends no HSTS, `frame-ancestors`, `nosniff` or other security headers        | No accounts, cookies or payment data on the site, and HTTPS is enforced. Needs a CDN in front of the public site |
+| No CSP violation reports, no Trusted Types                                         | The policy is tested in the browser and `script.js` has no HTML sinks                                            |
+| `main` needs 0 approvals and deploys need no reviewer                              | One owner: the pull request, the required check and the merge click are the gate                                 |
+| The publisher uses WordPress's database password                                   | It is the more trusted of the two processes                                                                      |
+| A gallery missing from the public API is left out silently (T36)                   | Galleries cannot be created or deleted in WordPress, so this takes a deliberate unpublish                        |
+| The smoke test cannot roll back or prove which build is serving                    | A failed deploy leaves the old site live, and a revert on `main` restores                                        |
+| Uploaded originals are public at their WordPress URL, published or not             | They are stripped of metadata, and D11, as recommended, puts a login in front of them                            |
+| A CI run once hit its 15-minute limit because the runner's `apt` hung (2026-12-22) | The next run passed in 7 minutes. A content update is retried once; if it recurs, add a step timeout             |
 
 ## Phase 1: Finish the codebase (no server needed)
 
@@ -54,7 +94,7 @@ Do these in order. Nothing here is started until the user says so: each step exp
 
 ## Phase 3: Content and launch (needs Miranda)
 
-- [ ] **T31 Miranda's photos.** Blocker. Needs T29. Walk Miranda through [client-guide.md](client-guide.md) on the real system; she uploads the first batch with her own alt text. Then flip the two `fixme` real-photo tests (they run against the production build), and settle the design questions only real photos can answer ([design.md](design.md), "Waiting on real photography"). Update the client guide wherever the real setup differs.
+- [ ] **T31 Miranda's photos.** Blocker. Needs T29. Walk Miranda through [client-guide.md](client-guide.md) on the real system; she uploads the first batch with her own alt text. Then confirm the suite passes against the production build (with `SITE_ENV=production` it refuses any placeholder), and settle the design questions only real photos can answer ([design.md](design.md), "Waiting on real photography"). Update the client guide wherever the real setup differs.
 - [x] **T32 Booking delivery.** Done 2026-12-21 (user confirmed the TEST submission arrived). One labelled TEST submission on the live site, confirmed in Miranda's inbox ([booking.md](booking.md), "Manual acceptance test").
 - [ ] **T33 Launch checks and release.** Blocker. `site-auditor` on the production build (budgets: LCP < 2.5 s, CLS < 0.1, home transfer < 1.5 MB, Performance ≥ 90, Accessibility/SEO/Best Practices 100); a manual keyboard and screen-reader pass; `code-review` of `redesign` vs `main`; the user's cross-device check; the user approves and merges; watch the deploy and the live smoke test; submit the sitemap in Search Console (user).
 
@@ -67,7 +107,7 @@ Do these in order. Nothing here is started until the user says so: each step exp
 - Small cleanups: move the remaining raw px spacing in `style.css` into tokens; visual snapshot tests once real photos settle (Linux baselines).
 - Turning commercial photography back on (`services.commercial`, one switch, [architecture.md](architecture.md)), and analytics (deferred; a cookieless option plus a CSP update) only on the user's request.
 
-**Maintenance after launch:** bump WordPress, PHP and MySQL image tags deliberately (Dependabot can watch the production Compose file), then run `npm run test:wp`; back up before each upgrade; rotate the rebuild token before it expires; a restore drill every quarter; bump Node by hand in `.nvmrc`; keep `npm audit` clean.
+**Maintenance after launch:** bump WordPress, PHP and MySQL image tags deliberately (Dependabot can watch the production Compose file), then run `npm run test:wp`; back up before each upgrade; rotate the rebuild token before it expires; a restore drill every quarter; bump Node by hand in `.nvmrc`, checking its security releases monthly (`npm audit` does not report them); keep `npm audit` clean.
 
 ---
 
