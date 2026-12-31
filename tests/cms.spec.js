@@ -5,6 +5,7 @@ import { test, expect } from "@playwright/test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import {
   buildSiteContent,
   fetchCmsContent,
@@ -252,6 +253,26 @@ test.describe("fetchCmsContent", () => {
         "X-WP-TotalPages": "1",
       });
       res.end("[" + " ".repeat(9 * 1024 * 1024) + "]");
+      return true;
+    };
+    await expect(fetchCmsContent(config)).rejects.toThrow(/too large/i);
+    await mock.close();
+  });
+
+  // A compressed body declares its small size, so only counting what is
+  // actually read can stop it.
+  test("a compressed response is measured after unpacking", async () => {
+    const { state, mock, config } = await fullState();
+    const body = gzipSync("[" + " ".repeat(9 * 1024 * 1024) + "]");
+    state.handler = (req, res) => {
+      if (!req.url?.includes("/wp-json/")) return false;
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Content-Encoding": "gzip",
+        "Content-Length": body.length,
+        "X-WP-TotalPages": "1",
+      });
+      res.end(body);
       return true;
     };
     await expect(fetchCmsContent(config)).rejects.toThrow(/too large/i);
