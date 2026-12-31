@@ -18,7 +18,7 @@ Why it is built this way:
 
 ## Pinned versions (supply chain)
 
-- **Node** is pinned in [`.nvmrc`](../.nvmrc) (`26.13.1`, the version CI and local development already ran on). Both workflows use `node-version-file: .nvmrc`, so the version lives in one place. Before this, `lts/*` meant a Node release could change the build (including `sharp`, a native dependency) without any commit. **Bumping Node is a deliberate change:** edit `.nvmrc`, run `npm run check` locally on that version, and commit. Dependabot does not update `.nvmrc`.
+- **Node** is pinned in [`.nvmrc`](../.nvmrc) (`26.15.1`; bumped from `26.13.1` on 2026-12-31 for the security fixes in Node 26.15.0, which `npm audit` does not report). Both workflows use `node-version-file: .nvmrc`, so the version lives in one place. Before this, `lts/*` meant a Node release could change the build (including `sharp`, a native dependency) without any commit. **Bumping Node is a deliberate change:** edit `.nvmrc`, run `npm run check` locally on that version, and commit. Dependabot does not update `.nvmrc`.
 - **GitHub Actions** are pinned to full commit SHAs with the version in a trailing comment, e.g. `uses: actions/checkout@3d3c…90b1 # v7.0.1`. A tag such as `@v7` can be moved by whoever controls the repository (or an attacker who compromises it); a SHA can't. Dependabot understands this format and opens PRs that change both the SHA and the comment, so pins stay current (`.github/dependabot.yml` already covers `github-actions`). Resolve a SHA with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`; if `object.type` is `tag` (annotated), follow it with `git/tags/<sha>` to get the commit.
 - `tests/ci-config.spec.js` fails if an action loses its pin or a workflow goes back to a floating Node version.
 
