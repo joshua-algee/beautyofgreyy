@@ -48,6 +48,25 @@ test.describe("mobile navigation", () => {
     });
   }
 
+  test("Home is the first link, the current page is marked, and the menu only fades", async ({
+    page,
+  }) => {
+    await page.goto("/index.html");
+    await page.locator(".nav-toggle").click();
+    const links = page.locator(".nav-links a");
+    await expect(links.first()).toHaveText("Home");
+    await expect(links.first()).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".nav-links [aria-current]")).toHaveCount(1);
+    // Links never slide in: no transform is transitioned.
+    const props = await links
+      .first()
+      .evaluate(
+        (el) =>
+          el.ownerDocument.defaultView.getComputedStyle(el).transitionProperty,
+      );
+    expect(props).not.toMatch(/transform|all/);
+  });
+
   test("clicking a link navigates and the menu starts closed", async ({
     page,
   }) => {
@@ -136,8 +155,9 @@ test.describe("desktop navigation", () => {
     await page.goto("/index.html");
     await expect(page.locator(".nav-toggle")).toBeHidden();
     await expect(page.locator(".nav-links")).toBeVisible();
-    // No "Home" link: the wordmark is the way home (docs/design.md).
+    // Home sits just left of Portfolio; the wordmark leads home too.
     await expect(page.locator(".nav-links a")).toHaveText([
+      "Home",
       "Portfolio",
       "Pricing",
       "About",

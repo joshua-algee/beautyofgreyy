@@ -8,7 +8,8 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { pages } from "./pages.js";
+import { allPages, pages } from "./pages.js";
+import { realContent } from "./helpers/artifact.js";
 import { localBuildEnv } from "./helpers/build-env.js";
 
 const ORIGIN = "https://beautyofgreyy.com";
@@ -71,6 +72,7 @@ test.describe("page metadata", () => {
   test("the placeholder build offers no share image (it would be a fake photo)", async ({
     request,
   }) => {
+    test.skip(realContent, "a site with real photos has one");
     for (const p of indexable) {
       const html = await (await request.get(p.path)).text();
       expect(html, p.path).not.toContain("og:image");
@@ -150,7 +152,8 @@ test.describe("sitemap.xml and robots.txt", () => {
     );
     const sitemap = locs(readFileSync(join(out, "sitemap.xml"), "utf8"));
     expect(sitemap).toContain(`${ORIGIN}/commercial.html`);
-    expect(sitemap).toHaveLength(indexable.length + 1);
+    // A placeholder build of its own, so all six galleries whatever is served.
+    expect(sitemap).toHaveLength(allPages.filter((p) => !p.noindex).length + 1);
   });
 });
 
@@ -197,6 +200,8 @@ test.describe("404 page", () => {
   });
 
   test("has no detectable WCAG 2.2 AA violations", async ({ page }) => {
+    // At rest, as in a11y.spec.js: a mid-fade heading is not a contrast fault.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(MISSING);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

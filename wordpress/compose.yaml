@@ -3,7 +3,9 @@
 # and the variables from wordpress/.env. Only WordPress is published, and only
 # on 127.0.0.1; MySQL has no host port.
 
-x-db-env: &db-env
+x-db-env:
+  &db-env # For every container, WP-CLI too: unset means "production" (docs/publishing.md).
+  WP_ENVIRONMENT_TYPE: local
   WORDPRESS_DB_HOST: db
   WORDPRESS_DB_NAME: wordpress
   WORDPRESS_DB_USER: wordpress

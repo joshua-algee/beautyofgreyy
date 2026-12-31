@@ -152,6 +152,7 @@ function bog_install(): void {
 		bog_ensure_entry( 'bog_slot', $slug, $slot[0], '' );
 	}
 	bog_protect_uploads_dir();
+	bog_publish_detect(); // the starting point later changes are compared with
 	update_option( 'bog_cms_version', BOG_CMS_VERSION );
 }
 

@@ -43,6 +43,25 @@ export class CmsError extends Error {
   name = "CmsError";
 }
 
+/**
+ * Request headers that sign the build in to a WordPress behind Cloudflare
+ * Access (docs/publishing.md). Both values or neither; an error never prints
+ * them, because it ends up in a public CI log.
+ * @param {Record<string, string | undefined>} env
+ * @returns {Record<string, string>}
+ */
+function accessHeaders(env) {
+  const id = (env.CF_ACCESS_CLIENT_ID ?? "").trim();
+  const secret = (env.CF_ACCESS_CLIENT_SECRET ?? "").trim();
+  if (!id && !secret) return {};
+  if (![id, secret].every((v) => /^[\w.-]+$/.test(v))) {
+    throw new CmsError(
+      "CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET must both be set, exactly as Cloudflare shows them.",
+    );
+  }
+  return { "CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret };
+}
+
 /** @param {Record<string, string | undefined>} env */
 export function resolveCmsConfig(env) {
   const raw = (env.WORDPRESS_URL ?? "").trim();
@@ -81,15 +100,16 @@ export function resolveCmsConfig(env) {
     baseUrl: url.origin + url.pathname.replace(/\/+$/, ""),
     origin: url.origin,
     timeoutMs: Number(env.WORDPRESS_TIMEOUT_MS) || 15_000,
+    headers: accessHeaders(env),
   };
 }
 
 /** GET with a timeout; retries once if a kept-alive socket was closed. */
-async function get(url, timeoutMs) {
+async function get(url, { timeoutMs, headers }) {
   const attempt = () =>
     fetch(url, {
       redirect: "error",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...headers },
       signal: AbortSignal.timeout(timeoutMs),
     });
   try {
@@ -146,7 +166,7 @@ async function getAll(config, route, fields) {
   const items = [];
   for (let page = 1, pages = 1; page <= pages; page++) {
     const url = `${config.baseUrl}/wp-json/wp/v2/${route}?per_page=100&page=${page}&status=publish&_fields=${fields}`;
-    const res = await get(url, config.timeoutMs);
+    const res = await get(url, config);
     if (res.status !== 200) {
       throw new CmsError(`WordPress answered ${res.status} for ${url}`);
     }

@@ -7,13 +7,14 @@ How code becomes the live site, what protects it, and what is planned. Reviewed 
 | Trigger                       | Workflow     | What runs                                                                                                                                                                                                                                       |
 | ----------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pull request, push `redesign` | `ci.yml`     | One `check` job: `npm ci`, `npm run lint` (Prettier, ESLint, Stylelint, build, html-validate), Playwright browsers (cached), `npm test`.                                                                                                        |
-| Push `main`                   | `deploy.yml` | `build` (`npm ci`, `npm run build`, upload `_site`), then `check` (source lint, then html-validate and `npm test` on the downloaded artifact), then `deploy` (needs both; publishes that artifact), then `smoke` (HTTP checks on the live URL). |
+| Push `main`, content update   | `deploy.yml` | `build` (`npm ci`, `npm run build`, upload `_site`), then `check` (source lint, then html-validate and `npm test` on the downloaded artifact), then `deploy` (needs both; publishes that artifact), then `smoke` (HTTP checks on the live URL). |
 
 Why it is built this way:
 
 - `permissions: contents: read` at the top of `ci.yml`, and per job in `deploy.yml`. Only `deploy` gets `pages: write` and `id-token: write` (the OIDC token Pages uses to verify the deploy), so a compromised test step can't publish.
 - `concurrency` cancels superseded CI runs but never cancels a deploy in progress (`cancel-in-progress: false` on group `pages`), so a half-published site is impossible.
 - The `github-pages` environment only accepts deployments from `main`.
+- `deploy` runs only on a run's first attempt. Re-running an old run would publish its old commit or artifact over a newer deployment, so a re-run stops at `rerun-blocked` with an explanation. Start a new run instead: Actions → Deploy → **Run workflow**.
 
 ## Pinned versions (supply chain)
 
@@ -56,7 +57,7 @@ Not verified: fork-PR approval policy and the Pages "enforce HTTPS" certificate 
 
 Done in roadmap T22 (2026-12-17). `deploy.yml` builds once:
 
-1. `build` runs `npm ci` and `npm run build` (with the `WORDPRESS_URL` repository variable, empty until T29) and uploads `_site` with `upload-pages-artifact`. `.cache/` (processed photos, named by content hash) is restored and saved with `actions/cache`, so unchanged photos are not re-encoded.
+1. `build` runs `npm ci` and `npm run build` (with the repository variables `WORDPRESS_URL` and `SITE_ENV` and the Access secrets, all empty until T29) and uploads `_site` with `upload-pages-artifact`. `.cache/` (WordPress originals and processed photos, named by content hash) is restored before the build and saved after it, also when the build fails, so unchanged photos are not downloaded or encoded again. Only `main` builds.
 2. `check` lints the source (`npm run lint:src`), downloads that artifact (`actions/download-artifact`), unpacks it to `_site`, runs html-validate on it and `npm test` with `SITE_DIR=_site`, which makes `playwright.config.js` serve the folder and skip its own build.
 3. `deploy` `needs: [build, check]` and runs only `deploy-pages`, which publishes the artifact `build` uploaded. A failed build or check never reaches it, so the live site is untouched.
 
@@ -65,10 +66,10 @@ Done in roadmap T22 (2026-12-17). `deploy.yml` builds once:
 Limits to remember:
 
 - Specs that build into a scratch folder (`cms-build`, `services`, `seo` commercial, `booking-config`) test the source, not the artifact; they run in `check` too, hermetically.
-- Once the build reads production WordPress (T29), the artifact holds real galleries, so placeholder-specific specs (all six galleries, photo counts) will not fit it. T29 must decide which specs run against the artifact.
-- Until `SITE_ENV: production` is set on the build (T29), an unset or mistyped `WORDPRESS_URL` ships placeholders and the tests still pass. T29 must set it. Also check then that `config/cms-media.js` re-verifies a cached original's hash, not only a fresh download.
-- The image cache is never pruned by the action (entries expire after 7 days unused); a replaced photo leaves its old files in it, harmless.
+- The suite fits either kind of artifact (2026-12-31): `tests/helpers/artifact.js` detects a site built from WordPress, and `tests/pages.js` then lists only the gallery pages that exist. Tests that need a particular set of photos (a pair, the "no share image" rule) skip there, and `smoke.spec.js` refuses any placeholder when `SITE_ENV=production`. Checked against three mock sites (one gallery with panoramas and long captions, two galleries, five galleries).
+- Until the repository variable `SITE_ENV=production` is set (T29), a push to `main` without `WORDPRESS_URL` ships placeholders, as it does today. Content updates always demand real photos.
+- `IMAGE_CACHE_PRUNE=true` (set only in `deploy.yml`) removes from the image cache whatever the site no longer uses, because pull requests can read the cache. Entries expire after 7 days unused.
 
 ## Rebuilds when WordPress content changes
 
-See [cms.md](cms.md#next-milestone-automatic-rebuilds) for the full design. Short version: the site is static, so publishing in WordPress does nothing by itself. A sender (the plugin or a timer on the server, roadmap D12) sends a GitHub `repository_dispatch` event; `deploy.yml` listens for it and rebuilds from the current WordPress content. Not enabled until production WordPress exists (roadmap T25, T29).
+A small publisher container next to WordPress starts `deploy.yml` through `workflow_dispatch` after Miranda saves. Built, not yet switched on: [publishing.md](publishing.md).

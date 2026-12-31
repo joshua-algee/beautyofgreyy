@@ -2,7 +2,7 @@
 // CMS retrieval, validation and photo download against a MOCKED WordPress
 // (tests/helpers/mock-wp.js). Real-WordPress coverage lives in tests-wp/.
 import { test, expect } from "@playwright/test";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -446,6 +446,92 @@ test.describe("galleryRows", () => {
   });
 });
 
+// WordPress behind Cloudflare Access (roadmap D11): the build signs in with a
+// service token, sent only to the WordPress origin.
+test.describe("Cloudflare Access service token", () => {
+  const token = {
+    CF_ACCESS_CLIENT_ID: "abc123.access",
+    CF_ACCESS_CLIENT_SECRET: "s3cr3t-value",
+  };
+
+  test("is sent with every API request and photo download", async () => {
+    const { state, mock } = await fullState();
+    /** @type {string[]} */
+    const refused = [];
+    state.handler = (req, res) => {
+      if (
+        req.headers["cf-access-client-id"] === token.CF_ACCESS_CLIENT_ID &&
+        req.headers["cf-access-client-secret"] === token.CF_ACCESS_CLIENT_SECRET
+      )
+        return false;
+      refused.push(req.url ?? "");
+      res.writeHead(302, { Location: "https://login.example.test/" });
+      res.end();
+      return true;
+    };
+    const config = resolveCmsConfig({ WORDPRESS_URL: mock.url, ...token });
+    const content = await fetchCmsContent(config);
+    const file = await downloadPhoto(content.slots.hero, {
+      ...config,
+      cacheDir: mkdtempSync(join(tmpdir(), "cms-cache-")),
+    });
+    expect(existsSync(file)).toBe(true);
+    expect(refused).toEqual([]);
+
+    // Without it the login page stops the build: nothing half-read is used.
+    await expect(
+      fetchCmsContent(resolveCmsConfig({ WORDPRESS_URL: mock.url })),
+    ).rejects.toThrow(/WordPress/);
+    await mock.close();
+  });
+
+  test("never follows a photo to another host", async () => {
+    const other = await fullState();
+    const { state, mock } = await fullState();
+    state.handler = (req, res) => {
+      if (req.url !== "/away") return false;
+      res.writeHead(302, { Location: `${other.mock.url}/x.jpg` });
+      res.end();
+      return true;
+    };
+    const config = resolveCmsConfig({ WORDPRESS_URL: mock.url, ...token });
+    await expect(
+      downloadPhoto(
+        { ...state.galleries[0].bog_photos[0], src: `${mock.url}/away` },
+        { ...config, cacheDir: mkdtempSync(join(tmpdir(), "cms-cache-")) },
+      ),
+    ).rejects.toThrow(/another host/);
+    expect(other.mock.requests).toEqual([]);
+    await mock.close();
+    await other.mock.close();
+  });
+
+  test("half a token, or a malformed one, stops the build without printing it", () => {
+    const url = "https://cms.example.test";
+    for (const bad of [
+      { CF_ACCESS_CLIENT_ID: token.CF_ACCESS_CLIENT_ID },
+      { CF_ACCESS_CLIENT_SECRET: token.CF_ACCESS_CLIENT_SECRET },
+      { ...token, CF_ACCESS_CLIENT_SECRET: "s3cr3t-value\nX-Evil: 1" },
+    ]) {
+      let message = "";
+      try {
+        resolveCmsConfig({ WORDPRESS_URL: url, ...bad });
+      } catch (err) {
+        message = String(err);
+      }
+      expect(message).toMatch(/CF_ACCESS_CLIENT/);
+      expect(message).not.toContain("s3cr3t");
+    }
+    expect(
+      resolveCmsConfig({
+        WORDPRESS_URL: url,
+        CF_ACCESS_CLIENT_ID: "",
+        CF_ACCESS_CLIENT_SECRET: "",
+      }).headers,
+    ).toEqual({});
+  });
+});
+
 test.describe("downloadPhoto", () => {
   const cacheDir = () => mkdtempSync(join(tmpdir(), "cms-cache-"));
 
@@ -459,6 +545,18 @@ test.describe("downloadPhoto", () => {
     const before = mock.requests.length;
     expect(await downloadPhoto(photo, { ...config, cacheDir: dir })).toBe(file);
     expect(mock.requests.length).toBe(before);
+    await mock.close();
+  });
+
+  test("a damaged cached original is downloaded again, never published", async () => {
+    const { state, mock, config } = await fullState();
+    const photo = state.galleries[0].bog_photos[0];
+    const dir = cacheDir();
+    const file = await downloadPhoto(photo, { ...config, cacheDir: dir });
+    const good = readFileSync(file);
+    writeFileSync(file, "truncated");
+    await downloadPhoto(photo, { ...config, cacheDir: dir });
+    expect(readFileSync(file).equals(good)).toBe(true);
     await mock.close();
   });
 

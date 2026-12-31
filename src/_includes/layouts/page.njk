@@ -7,7 +7,7 @@ layout: layouts/base.njk
 <header class="page-header">
   {% include "partials/nav.njk" %}
 
-  <div class="page-intro{% if intro %} has-intro{% endif %}">
+  <div class="page-intro{% if intro %} has-intro{% endif %}" data-reveal="text" data-enter>
     <h1>{{ heading | escape }}</h1>
 {%- if intro %}
 

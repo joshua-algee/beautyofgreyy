@@ -20,6 +20,11 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/script.js");
   // Self-hosted WOFF2 type with its OFL licences (docs/design.md).
   eleventyConfig.addPassthroughCopy("src/fonts");
+  // The client's logo (also the SVG favicon) and the raster favicon fallbacks.
+  // Never under img/, which publishImages empties of anything a build did not
+  // use. favicon.ico sits at the root, where browsers look for it unasked.
+  eleventyConfig.addPassthroughCopy("src/brand");
+  eleventyConfig.addPassthroughCopy("src/favicon.ico");
   // Photos go through the {% photo %} shortcode (config/photos.js). Processed
   // files are cached in .cache/img; each build copies in only what it used.
   eleventyConfig.addAsyncShortcode("photo", photo);

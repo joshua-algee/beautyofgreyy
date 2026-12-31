@@ -1,15 +1,19 @@
-{#- Main navigation, in the order a visitor decides: see the work, check
-    prices, meet Miranda, book. The wordmark is the way home, so there is no
-    "Home" link. The link matching the current page gets class="active".
+{#- Main navigation: home, then in the order a visitor decides: see the work,
+    check prices, meet Miranda, book. The wordmark also leads home. The link
+    matching the current page gets class="active" and aria-current="page".
     Commercial appears only while it is offered (services). -#}
 {%- set navItems = [
+  { label: "Home", url: "index.html" },
   { label: "Portfolio", url: "portfolio.html" },
   { label: "Pricing", url: "pricing.html" }
 ] -%}
 {%- if services.commercial %}{% set navItems = (navItems.push({ label: "Commercial", url: "commercial.html" }), navItems) %}{% endif %}
 {%- set navItems = (navItems.push({ label: "About", url: "about.html" }, { label: "Book Now", url: "booking.html", cta: true, booking: true }), navItems) -%}
 <nav class="navbar" aria-label="Main">
-  <a href="index.html" class="logo"><span class="logo-name">Beautyofgreyy</span> <span class="logo-trade">Photography</span></a>
+  <a href="index.html" class="logo">
+    <img class="logo-mark" src="brand/logo.svg" alt="" width="40" height="40" loading="eager" />
+    <span class="logo-text"><span class="logo-name">Beautyofgreyy</span> <span class="logo-trade">Photography</span></span>
+  </a>
 
   <button
     class="nav-toggle"
@@ -23,8 +27,9 @@
 {%- for item in navItems %}
 {%- set classes = [] %}
 {%- if item.cta %}{% set classes = (classes.push("nav-book"), classes) %}{% endif %}
-{%- if (navCurrent or (page.filePathStem + ".html") | replace("/", "")) == item.url %}{% set classes = (classes.push("active"), classes) %}{% endif %}
-    <a {% if item.booking %}{{ booking.attrs | safe }}{% else %}href="{{ item.url }}"{% endif %}{% if classes.length %} class="{{ classes | join(' ') }}"{% endif %}>{{ item.label }}</a>
+{%- set current = (navCurrent or (page.filePathStem + ".html") | replace("/", "")) == item.url %}
+{%- if current %}{% set classes = (classes.push("active"), classes) %}{% endif %}
+    <a {% if item.booking %}{{ booking.attrs | safe }}{% else %}href="{{ item.url }}"{% endif %}{% if classes.length %} class="{{ classes | join(' ') }}"{% endif %}{% if current %} aria-current="page"{% endif %}>{{ item.label }}</a>
 {%- endfor %}
   </div>
 </nav>

@@ -92,8 +92,13 @@ test("deploy.yml builds the site exactly once", () => {
 
 test("the build job's image cache and upload feed the pipeline", () => {
   const build = job("build");
-  expect(build).toMatch(/actions\/cache@[0-9a-f]{40}/);
-  expect(build).toContain("path: .cache");
+  expect(build).toMatch(/actions\/cache\/restore@[0-9a-f]{40}/);
+  // Saved even when the build fails, so slow first downloads are not repeated.
+  expect(build).toMatch(
+    /if: always\(\)\s*\n\s+uses: actions\/cache\/save@[0-9a-f]{40}/,
+  );
+  expect(build.match(/path: \.cache$/gm)).toHaveLength(2);
+  expect(build).toContain('IMAGE_CACHE_PRUNE: "true"');
   expect(build).toMatch(/actions\/upload-pages-artifact@/);
   expect(build).toMatch(/path:\s*_site/);
 });
@@ -178,4 +183,74 @@ test("no expression is pasted into a shell command (pass it through env:)", () =
     });
   }
   expect(bad).toEqual([]);
+});
+
+// Automatic publishing (docs/publishing.md).
+test("a content update can only publish real WordPress photos, never placeholders", () => {
+  expect(deployText).toMatch(
+    /workflow_dispatch:\s*\n\s+inputs:\s*\n\s+content_update:/,
+  );
+  const siteEnv =
+    /SITE_ENV: \$\{\{ inputs\.content_update && 'production' \|\| vars\.SITE_ENV \}\}/;
+  expect(job("build")).toMatch(siteEnv);
+  expect(job("build")).toContain("WORDPRESS_URL: ${{ vars.WORDPRESS_URL }}");
+  // The tests then refuse an artifact that shows a placeholder (smoke.spec.js).
+  expect(job("check")).toMatch(siteEnv);
+});
+
+test("the Access service token reaches the build step only", () => {
+  const uses = deployText.match(/secrets\.\w+/g) ?? [];
+  expect(uses.sort()).toEqual([
+    "secrets.CF_ACCESS_CLIENT_ID",
+    "secrets.CF_ACCESS_CLIENT_SECRET",
+  ]);
+  const step = job("build")
+    .split(/^ {6}- /m)
+    .find((s) => s.includes("secrets."));
+  expect(step).toMatch(/^run: npm run build\b/);
+});
+
+test("an old run cannot publish again over a newer one", () => {
+  // Deployments run one at a time, in order. Re-running an old run would bring
+  // back its old commit or artifact, so only a first attempt may deploy.
+  expect(deployText).toMatch(
+    /concurrency:\s*\n\s+group: pages\s*\n\s+cancel-in-progress: false/,
+  );
+  expect(job("deploy")).toMatch(/if: github\.run_attempt == 1/);
+  expect(job("build")).toMatch(/if: github\.ref == 'refs\/heads\/main'/);
+  expect(job("rerun-blocked")).toMatch(/needs:\s*deploy/);
+  expect(job("rerun-blocked")).toContain("exit 1");
+});
+
+test("the publisher can only deploy this repository's main branch", () => {
+  const read = (/** @type {string} */ f) =>
+    fs.readFileSync(path.join(root, "wordpress", f), "utf8");
+  const publisher = read("publisher/publisher.php");
+  expect(publisher).toContain("const REPO     = 'joshua-algee/beautyofgreyy';");
+  expect(publisher).toContain("const WORKFLOW = 'deploy.yml';");
+  expect(publisher).toContain("const REF      = 'main';");
+  expect(publisher).toContain("const API      = 'https://api.github.com';");
+  expect(publisher).not.toMatch(/wp-load|wp-config|unserialize/);
+
+  // Off unless switched on, no port, no access to WordPress's files.
+  const compose = read("compose.publish.yaml");
+  expect(compose).toContain(
+    "BOG_PUBLISH_ENABLED: ${BOG_PUBLISH_ENABLED:-false}",
+  );
+  expect(compose).not.toMatch(/ports:|wp-core|wp-uploads/);
+  // The local stack knows nothing about publishing, and WordPress never sees
+  // where the token is.
+  expect(read("compose.yaml")).not.toMatch(/publisher|BOG_PUBLISH|token/i);
+  expect(read("compose.yaml")).toContain("WP_ENVIRONMENT_TYPE: local");
+  const plugin = path.join(root, "wordpress", "beautyofgreyy-cms");
+  for (const f of fs.readdirSync(plugin, {
+    recursive: true,
+    encoding: "utf8",
+  })) {
+    const file = path.join(plugin, f);
+    if (fs.statSync(file).isFile())
+      expect(fs.readFileSync(file, "utf8"), f).not.toMatch(
+        /api\.github\.com|github_token|PUBLISH_TOKEN|wp_remote_/i,
+      );
+  }
 });

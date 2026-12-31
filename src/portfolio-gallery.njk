@@ -20,7 +20,7 @@ eleventyComputed:
 <header class="page-header gallery-header">
   {% include "partials/nav.njk" %}
 
-  <div class="page-intro">
+  <div class="page-intro" data-reveal="text" data-enter>
     <a href="portfolio.html" class="text-link gallery-up">All galleries</a>
 
     <h1>{{ gallery.name }}</h1>
@@ -33,7 +33,7 @@ eleventyComputed:
   <section class="plates" aria-label="Photographs">
 {%- for row in gallery.photos | galleryRows %}
 {%- set outer = loop %}
-    <div class="gallery-row is-{{ row.layout }} place-{{ row.place }}">
+    <div class="gallery-row is-{{ row.layout }} place-{{ row.place }}" data-reveal="list"{% if loop.first %} data-settle{% endif %}>
 {%- for p in row.photos %}
 {%- if row.layout == "pair" %}{% set preset = "platePair" %}
 {%- elif row.place == "wide" %}{% set preset = "plateWide" %}

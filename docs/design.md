@@ -10,7 +10,7 @@ The user did not approve the tonal-range pass: it felt worse than the previous d
 - **Restrained type.** `--h1` 36-56px, `--h2` 26-36px, `--h3` 20-24px, hero headline up to 76px, prices up to 76px (was up to 160px). The oversized "Beautyofgreyy" name and its annotation lines on About are removed; the name story is an ordinary heading and three paragraphs.
 - **Margins.** `--pad` is `clamp(24px, 6vw, 112px)` and `--max` 1600px. Nothing bleeds to the viewport edge any more: the home hero photo, the sessions photo and the portfolio strips all sit inside the frame.
 - **Layouts kept:** Pricing and Booking unchanged apart from the type scale. Portfolio is a header, a lede and hairline-ruled rows (name and count, then a strip inside the frame). About is the intro (portrait and text), "Why Beautyofgreyy?", then "What to expect". Home is hero, Recent work, sessions, hello and the footer invitation, all on the one ground.
-- **Tests:** `tests/design.spec.js` now asserts one light ground on every page and no load animation; `tests/layout.spec.js` asserts the hero photo keeps the page margins.
+- **Tests:** `tests/design.spec.js` now asserts one light ground on every page (its "no load animation" test was retired by the 2026-12-21 motion system, see Motion); `tests/layout.spec.js` asserts the hero photo keeps the page margins.
 
 The sections below describe the original pass; where they mention tones, dark grounds, edge-bleeding photos, the develop moment or the About name treatment, this section wins.
 
@@ -54,7 +54,7 @@ The category standard (a full-screen photo slider, a centred logo, cream, a scri
 - three equal step columns on About;
 - pricing cards that repeated identical facts;
 - system fonts that rendered as Palatino and Segoe UI on Windows;
-- the "Home" nav link: the wordmark leads home.
+- the "Home" nav link (restored 2026-12-22 at the user's request; the wordmark also leads home).
 
 ## Tokens (`:root` and `.tone-*` in `src/style.css`)
 
@@ -111,14 +111,84 @@ impeccable's list of overused faces (Playfair, Cormorant, Fraunces, Inter, DM Sa
 - **Nav:** the wordmark "Beautyofgreyy" plus a small sans "Photography", then Portfolio, Pricing, About and a bordered "Book Now", which is filled on the booking page. At 950px and below it becomes a "Menu" toggle that opens a full-screen menu in the page's own tone with large serif links. Page scroll is locked while it is open.
 - **Footer** (tone 9): "Have a shoot in mind?" set large, a line of Miranda's voice and "Book a session", then the name and tagline, the links and the copyright.
 
-## Motion
+## Motion (2026-12-21, refined and slowed 2026-12-22)
 
-There are two moments, and both are off under `prefers-reduced-motion`:
+The user's 2026-12-21 brief asked for a motion system ("a luxury photography studio that happens to have beautiful animations"); it replaced the earlier rule of no load animation and no scroll reveals (the hero "develop" and the view transition stay retired). A second brief on 2026-12-22 made type **opacity-only** and the photo hover slower. A third pass the same day made every fade about 25 to 35% slower and softer, started reveals earlier and overlapped related elements; the timings below are the result of watching filmstrips, not just the suggested numbers. Motion is soft and editorial, plays once per visit, and never makes anyone wait. The photograph is always there; motion only lets it arrive.
 
-- **The hero develops.** The home hero's `filter` runs from near-black greyscale to full tone over 2.4s (`@keyframes develop`) on load. It animates `filter`, not `opacity`, so the photo still counts as painted for LCP.
-- **Pages cross-fade.** `@view-transition { navigation: auto; }` runs for 0.35s, which matters because pages change tone.
+**Type fades; it never moves.** Headings fade in word by word, left to right, with overlapping timing (`script.js`, `split()` and `playHeading()`): each word fades over 1100ms and the next starts 90ms later, capped at 400ms in all (a long heading tightens its gap rather than hold the page). Supporting copy begins when the heading is about a third of the way through its fade, before the heading has finished, and paragraphs fade as whole elements (1150ms). On the home page the soft portrait joins 150ms after the text starts (`data-reveal-delay`), and the sessions photograph unveils from its foot alongside the heading, so a section arrives in overlapping layers, never all at once. Every fade uses `--ease-fade`, `cubic-bezier(0.25, 0.1, 0.25, 1)`: a smooth start and a soft, gradual finish. There is no rise, slide, mask or letter splitting (letters were tried on 2026-12-21 and retired: they needed kerning repair and still drifted up to 0.9px in WebKit). Headings stay wrapped in plain inline word spans after they have faded in, because swapping the original text back could only shift a word that is already showing; the split is abandoned (the heading fades whole) if it would change the heading's height.
 
-Hover states stay quiet: buttons invert, underlines thicken, and in Recent work and the portfolio index, pointing at one item dims the others. Nothing fades in on scroll and there is no parallax.
+**Photos.**
+
+| Effect                                                                                 | Where                                                                                                 |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Scale settle (1.03 to 1, 1.8s, CSS only, the photo visible from the first frame)       | Home hero, About portrait, the first row of each gallery                                              |
+| Clip reveal from the foot (1.45s, `--ease-mask` 0.5/0/0.2/1, starts with the text)     | Home sessions photo only                                                                              |
+| Soft fade (1.25s, joins 150ms after the text)                                          | Home hello portrait                                                                                   |
+| Staggered entrance (130ms apart, capped at 400ms)                                      | Recent work prints, portfolio strips, gallery rows, About steps, commercial columns, pricing sessions |
+| Hover: a slow zoom to 1.035 inside the frame (1.2s, `--ease-hover` in both directions) | Recent work prints, on fine pointers only                                                             |
+
+The hover is one CSS transition (never a keyframe animation), so entering, leaving and moving between prints all retarget from wherever the zoom has got to and nothing snaps. The dimming of the other prints and strips (700ms) and the name underlines (a colour fade, not a sudden line) use the same slow curve. The portfolio strips do not zoom: their frames are separate images with no frame of their own to contain a zoom.
+
+**First screen.** The nav is usable at once and nothing loads behind a veil; the hero photograph is never held back (only a scale settle). The `h1` plays first, the copy above it comes with it, and the copy and actions below follow with overlap. The headline is readable by about 0.5s and the whole first screen has finished by about 1.8s (a test caps the timeline at 2s). The script waits at most 150ms for the fonts.
+
+**One reveal on every page (2026-12-22, fourth pass).** Portfolio and Pricing are the approved reference: a one-word title fades over `--dur-word` on `--ease-fade`, then the line under it follows. Every other title is the same reveal, one word at a time (`--stagger-word` apart), so About, Book a Session and the Home hero differ from the reference only in having more words. Three things had made them look unlike it, and were fixed:
+
+- **Text already on screen when a page opens never played.** `start()` used to leave anything in view alone unless it had `data-enter`, so About's description beside the photograph (and any block on a tall window) simply appeared. A `data-reveal="text"` block in view at load is now held by CSS like the first screen (`html:not(.motion-ready) [data-reveal="text"]:not([data-enter])`, with the same 1s failsafe) and played by `enter()` `LOAD_LEAD` (400ms) after the title, each further block `LOAD_STEP` (200ms) later, at most three steps. Photographs, lists and anything with `data-settle` in view at load still stay still (the LCP image is never held).
+- **Copy above a title came with it, not after it.** The Home hero's tagline faded in with the first word, while every other page says the title first. Everything in a text block except its heading now follows the heading in reading order. The exception is a link above the heading (the gallery page's "All galleries"): wayfinding arrives with the title.
+- **Booking's "What happens next" had no reveal.** Its aside now fades as a text block (the form, the nav and every button stay immediate and are never held).
+
+**Nav.** Home is the first link (left of Portfolio) on desktop and in the mobile menu, with the wordmark also leading home. The current page carries `class="active"` and `aria-current="page"`.
+
+**Microinteractions.**
+
+- Text, nav and footer links draw a 1px line from the left on hover and focus, and it leaves to the right.
+- Buttons invert on the micro tempo and press down 1px.
+- The mobile menu fades in with `@starting-style` and its links fade in one after another (opacity only); it fades out faster on close (the `.closing` class).
+- Form fields darken their underline on hover. The focus ring is instant.
+
+**Tokens** (`:root`; phones get smaller scales and staggers in the 600px block):
+
+| Token                                  | Value                                              |
+| -------------------------------------- | -------------------------------------------------- |
+| `--ease` (micro-interactions, settle)  | `cubic-bezier(0.22, 1, 0.36, 1)`                   |
+| `--ease-fade` (every reveal fade)      | `cubic-bezier(0.25, 0.1, 0.25, 1)`                 |
+| `--ease-hover`                         | `cubic-bezier(0.4, 0, 0.2, 1)` (gentle in and out) |
+| `--ease-mask`                          | the clip reveal's curve                            |
+| `--dur-micro` / `--dur-micro-out`      | 300 / 220ms                                        |
+| `--dur-content` (paragraphs)           | 1150ms (was 950; phones 1050)                      |
+| `--dur-word`                           | 1100ms (was 850; phones 1000)                      |
+| `--dur-photo-fade`                     | 1250ms (was 950; phones 1100)                      |
+| `--dur-photo` (settle, clip)           | 1450ms (was 1300; phones 1250)                     |
+| `--dur-menu` (mobile menu links)       | 950ms (unchanged)                                  |
+| `--dur-settle`                         | 1800ms                                             |
+| `--dur-hover` / `--dur-dim`            | 1200 / 700ms                                       |
+| `--stagger-word` / `-item` / `-group`  | 90 (was 70) / 130 / 90ms                           |
+| `--stagger-cap`                        | 400ms (was 480)                                    |
+| `--scale-photo` / `-settle` / `-hover` | 1.035 / 1.03 / 1.035                               |
+
+**Markup.**
+
+| Attribute                                 | Effect                                          |
+| ----------------------------------------- | ----------------------------------------------- |
+| `data-reveal="text"`                      | Heading (by word) plus grouped paragraph fades  |
+| `data-reveal="list"`                      | Staggered items                                 |
+| `data-reveal="photo"`, `"clip"`, `"soft"` | Photo effects                                   |
+| `data-enter`                              | First screen, held by CSS until the script runs |
+| `data-settle`                             | CSS scale settle                                |
+| `data-reveal-delay`                       | Offset in ms                                    |
+
+**Still.** The nav, the footer's links, the booking form and its heading, the pricing and commercial price lists and every hover underline stay as they were.
+
+**Safety rules:**
+
+- **Reduced motion.** Under `prefers-reduced-motion` nothing is held, split or animated, and switching it on mid-visit finishes everything.
+- **No script.** Without JavaScript, nothing is hidden: `rv-wait` is only added by the script, and the first-screen hold applies only under `scripting: enabled`. If the script fails, a CSS failsafe shows the first screen after 1s, and a late script picks up from wherever the failsafe is instead of replaying.
+- **Trigger.** A reveal starts when its top edge is 5% inside the foot of the screen (was 12%); on a slow scroll the end-of-page observer starts it the moment it first touches the screen, so either way it is well under way by reading height. Sections play once and never hide again on the way back up.
+- **Never left invisible.** Content already on screen or above it when the script starts stays still. A second observer with a 300ms grace (was 450) reveals what sits in the last strip of the page. A scroll listener (`showPassed()`) shows, without animating, anything that now lies wholly above the screen, so a jump to the end leaves no held sections behind and scrolling back finds them whole. Focus inside a held block reveals it, and print shows everything.
+- **Only opacity, scale and clip-path animate** (WAAPI with `fill: backwards`, so no flash and no CSP issue). The LCP photo is never hidden.
+- **Tests.** `tests/motion.spec.js` covers all of this, including that no type animation uses a transform and that quick moves between prints never jump. Axe audits in `a11y.spec.js` and `seo.spec.js` run at rest (reduced motion), because mid-fade text reads as low contrast; the moving heading is audited separately.
+
+Never: parallax, scroll hijacking, smooth scrolling, page transitions, bounce, rotation, blur, custom cursors, replays on scrolling back, or a reveal on every section.
 
 ## AI-generated patterns removed
 
@@ -132,7 +202,17 @@ Hover states stay quiet: buttons invert, underlines thicken, and in Recent work 
 - Generic system type.
 - Marketing headings ("Let's create something worth remembering.").
 
-Still never: all-caps tracked labels, pills, `→` in link text, gradients over photos, shadows, hover lifts, scroll reveals, glyph icons, rounded corners. Copy stays in sentence case, except proper nouns and package names.
+Still never: all-caps tracked labels, pills, `→` in link text, gradients over photos, shadows, hover lifts, a reveal on every section, glyph icons, rounded corners. Copy stays in sentence case, except proper nouns and package names.
+
+## Logo and favicon
+
+Added 2026-12-30 from the client's file (an aperture with a yin-yang, the only red on the site).
+
+- **Files:** `src/brand/logo.svg` is the client's SVG byte-for-byte (never edit it, never recolour it); the site uses it as an `<img>`, so the CSP needs nothing new. Raster fallbacks come from `node scripts/make-favicons.mjs` (`brand/favicon-32.png`, `brand/apple-touch-icon.png` on the paper ground because iOS paints transparency black, and `favicon.ico` with 16/32/48 px, served at the root). Not under `img/`, which each build empties of anything it did not use.
+- **Navigation:** the mark sits immediately left of the wordmark, inside the same single link home (`alt=""`, the wordmark names the link). 40px, 36px at 800px and under, 32px at 600px and under. Vertically centred on the line, wordmark and "Photography" keep their baseline. Hover or focus dims the mark to 0.78 over the micro tempo; nothing moves. Below 380px "Photography" stacks under the name so the header fits at 320px. The Home tab stays.
+- **Footer:** a 30px mark (28px on a phone) leads the footer name, decorative and not a second link. The footer's three columns need about 1300px once the mark is in, so from 1280px down the legal line takes its own row, and from 950px down the tagline stacks under the name.
+- **Red stays in the logo.** It is a brand mark, not a palette entry: no red appears in `style.css` (`tests/brand.spec.js` checks).
+- **Not changed:** the home hero.
 
 ## Accessibility
 

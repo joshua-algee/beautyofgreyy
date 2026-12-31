@@ -58,6 +58,9 @@ add_action(
 					esc_url( admin_url( 'edit.php?post_type=bog_slot' ) ),
 					esc_url( admin_url( 'upload.php?mode=list' ) )
 				);
+				// Also catches a change whose request was cut off before it was recorded.
+				bog_publish_detect();
+				bog_publish_box();
 				echo '<p>Galleries hold your portfolio photos. Page photos are the single photos on the homepage and About page. Every portfolio photo needs alt text: a short description for people using screen readers.</p>';
 			}
 		);

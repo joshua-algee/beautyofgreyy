@@ -1,0 +1,53 @@
+# Automatic publishing: add this file to the PRODUCTION stack (docs/publishing.md).
+#   docker compose --env-file <env file> -f compose.production.yaml -f compose.publish.yaml up -d
+# Paths here are relative to the FIRST file, so the production file must sit in
+# this folder. It expects that stack's MySQL service to be called `db`, with a
+# health check, on the default network. The local stack never
+# uses it, and even then a WordPress marked "local" cannot deploy.
+#
+# The GitHub token is a file only this container can read. It is not an
+# environment variable, and WordPress and its containers never see it.
+services:
+  publisher:
+    # Used only for its PHP (mysqli, curl). Pinned by digest: it holds the token.
+    image: wordpress:cli-3.0.1-php8.4@sha256:71a682b2bdc25225f66f86a0ded59f96e1ea155255a5eb2198ca9d6ef1bedefd
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    # Not the web server's user, so the token file can be readable by this one only.
+    user: "65532:65532"
+    entrypoint: ["php", "/opt/bog/publisher.php"]
+    command: []
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD:?Set WP_DB_PASSWORD}
+      WORDPRESS_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-wp_}
+      BOG_PUBLISH_ENABLED: ${BOG_PUBLISH_ENABLED:-false}
+      BOG_PUBLISH_DEBOUNCE_SECONDS: ${BOG_PUBLISH_DEBOUNCE_SECONDS:-60}
+    volumes:
+      - ./publisher:/opt/bog:ro
+    secrets:
+      - bog_github_token
+    healthcheck:
+      test: ["CMD", "php", "/opt/bog/publisher.php", "--health"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      options:
+        max-size: "1m"
+        max-file: "3"
+
+secrets:
+  bog_github_token:
+    file: ${BOG_PUBLISH_TOKEN_FILE:?Set BOG_PUBLISH_TOKEN_FILE to the path of the token file (docs/publishing.md)}

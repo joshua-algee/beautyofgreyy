@@ -17,7 +17,7 @@ intro: "A collection of portraits, milestones, relationships, and creative momen
       <a class="index-row" href="{{ g.url }}">
         <span class="index-name">{{ g.name }}</span>
         <span class="index-count">{{ g.photos.length | photoCount }}</span>
-        <span class="index-strip">
+        <span class="index-strip" data-reveal="list">
 {%- for p in g | stripPhotos %}
           {% photo p, "strip", "" %}
 {%- endfor %}

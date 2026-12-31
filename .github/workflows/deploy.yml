@@ -7,21 +7,35 @@
 #   deploy → needs build AND check, and publishes that same artifact
 #   smoke  → read-only look at the live site afterwards
 # A failed build or check stops before `deploy`, so the live site stays as it was.
+#
+# Runs on a push to main, by hand ("Run workflow"), or when Miranda saves photos
+# in WordPress: the publisher then starts it with `content_update` set
+# (docs/publishing.md).
 name: Deploy
+run-name: ${{ inputs.content_update && format('Content update {0}', inputs.content_update) || '' }}
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      content_update:
+        description: "Leave empty. Filled in by the WordPress publisher."
+        type: string
+        default: ""
 
+# One deployment at a time, in order. A run that waits is replaced by a newer
+# one, which builds the same or newer code and content, so nothing is lost.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   build:
+    # Other branches never publish, nor get the Access secrets below.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # a cold cache downloads every original from WordPress
     permissions:
       contents: read
     steps:
@@ -34,11 +48,12 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # Processed photos are named by content hash, so reusing them can never
-      # serve a stale image; it only skips re-encoding unchanged photos. Entries
-      # are immutable, so each run saves a new one and restores the latest.
-      - name: Cache processed images
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Originals and processed photos are named by content hash, so reusing them
+      # can never serve a stale image; it only skips downloading and re-encoding
+      # unchanged photos. Entries are immutable, so each run saves a new one and
+      # restores the latest.
+      - name: Restore the image cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: img-${{ runner.os }}-${{ github.run_id }}
@@ -46,10 +61,25 @@ jobs:
 
       - run: npm run build
         env:
-          # Production WordPress (roadmap T28/T29): set the repository variable
-          # WORDPRESS_URL (and SITE_ENV=production) here, plus the Access service
-          # token as a secret. Unset, the build uses the labelled placeholders.
+          # Production WordPress (docs/publishing.md, "Activation"): repository
+          # variables WORDPRESS_URL and SITE_ENV=production, and the Access
+          # service token as secrets. With SITE_ENV=production, or for a content
+          # update, a missing or broken WordPress fails the build. Until they
+          # are set, a push builds the labelled placeholders.
           WORDPRESS_URL: ${{ vars.WORDPRESS_URL }}
+          SITE_ENV: ${{ inputs.content_update && 'production' || vars.SITE_ENV }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          # The saved cache only holds photos the site still shows.
+          IMAGE_CACHE_PRUNE: "true"
+
+      # Also after a failed build: a slow first download is not repeated.
+      - name: Save the image cache
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: img-${{ runner.os }}-${{ github.run_id }}
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -103,6 +133,7 @@ jobs:
         run: npm test
         env:
           SITE_DIR: _site
+          SITE_ENV: ${{ inputs.content_update && 'production' || vars.SITE_ENV }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
@@ -113,7 +144,11 @@ jobs:
 
   deploy:
     needs: [build, check]
+    # Re-running an old run would publish its old commit or artifact over a newer
+    # deployment. Start a new run instead (see rerun-blocked).
+    if: github.run_attempt == 1
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -126,6 +161,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Says why a re-run did not deploy, instead of leaving it green.
+  rerun-blocked:
+    needs: deploy
+    if: ${{ always() && github.run_attempt > 1 && needs.deploy.result == 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: |
+          echo "::error::Re-runs never deploy, so an old version cannot replace a newer one. Use Actions > Deploy > Run workflow on main instead."
+          exit 1
 
   # Separate job so the deploy job keeps its narrow permissions (pages + OIDC)
   # and this one only needs to read the repo. It cannot undo a deploy: a failure

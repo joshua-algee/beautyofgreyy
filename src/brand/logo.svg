@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="100%" height="100%" viewBox="0 0 2707 2707" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:serif="http://www.serif.com/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+    <g transform="matrix(1,0,0,1,-147.398,-147.385)">
+        <g id="Aperature" transform="matrix(355.205,0,0,355.205,147.398,147.385)">
+            <circle cx="3.809" cy="3.809" r="3.809" style="fill:rgb(235,235,235);"/>
+            <clipPath id="_clip1">
+                <circle cx="3.809" cy="3.809" r="3.809"/>
+            </clipPath>
+            <g clip-path="url(#_clip1)">
+                <g transform="matrix(0.964413,0,0,0.964413,-0.0132719,0.334388)">
+                    <path d="M8.607,4.809C8.607,3.396 8.249,1.403 7.025,0.696L4.651,4.809L8.607,4.809Z" style="fill:rgb(145,145,145);"/>
+                </g>
+                <g transform="matrix(0.482207,0.835206,-0.835206,0.482207,4.90873,-1.2311)">
+                    <path d="M8.607,4.809C8.607,3.396 8.256,1.393 7.032,0.686L4.651,4.809L8.607,4.809Z" style="fill:rgb(104,104,104);"/>
+                </g>
+                <g transform="matrix(-0.482207,0.835206,-0.835206,-0.482207,8.72681,2.24983)">
+                    <path d="M8.607,4.809C8.607,3.396 8.259,1.388 7.035,0.681L4.651,4.809L8.607,4.809Z" style="fill:rgb(145,145,145);"/>
+                </g>
+                <g transform="matrix(-0.964413,-4.81821e-16,4.81821e-16,-0.964413,7.62023,7.29625)">
+                    <path d="M8.607,4.809C8.607,3.396 8.358,1.215 7.134,0.508L4.651,4.809L8.607,4.809Z" style="fill:rgb(104,104,104);"/>
+                </g>
+                <g transform="matrix(-0.482207,-0.835206,0.835206,-0.482207,2.69823,8.86174)">
+                    <path d="M8.607,4.809C8.607,3.396 8.407,1.13 7.183,0.424L4.651,4.809L8.607,4.809Z" style="fill:rgb(145,145,145);"/>
+                </g>
+                <g transform="matrix(0.482207,-0.835206,0.835206,0.482207,-1.11973,5.38081)">
+                    <path d="M8.607,4.809C8.607,3.396 8.272,1.365 7.048,0.658L4.651,4.809L8.607,4.809Z" style="fill:rgb(104,104,104);"/>
+                </g>
+            </g>
+        </g>
+        <g id="Yin-Yang" serif:id="Yin Yang" transform="matrix(296.797,-171.356,171.356,296.797,-865.037,864.504)">
+            <path d="M5.041,3.675L6.242,4.368L6.242,5.754L5.041,6.446L3.841,5.754L3.841,4.368L5.041,3.675Z" style="fill:rgb(235,235,235);"/>
+            <clipPath id="_clip2">
+                <path d="M5.041,3.675L6.242,4.368L6.242,5.754L5.041,6.446L3.841,5.754L3.841,4.368L5.041,3.675Z"/>
+            </clipPath>
+            <g clip-path="url(#_clip2)">
+                <g transform="matrix(0.866025,0.5,-0.5,0.866025,3.21136,-1.76945)">
+                    <rect x="3.55" y="3.8" width="1.45" height="2.4" style="fill:white;"/>
+                </g>
+                <g transform="matrix(0.866025,0.5,-0.5,0.866025,4.46668,-1.04469)">
+                    <rect x="3.55" y="3.8" width="1.45" height="2.4" style="fill:rgb(185,44,44);"/>
+                </g>
+                <g transform="matrix(0.58643,-0.157133,0.157133,0.58643,1.81844,2.87157)">
+                    <path d="M5.592,3.459L5.592,3.459C5.222,3.459 4.866,3.606 4.604,3.869C4.342,4.131 4.195,4.486 4.195,4.857L4.195,4.857L5.592,4.857L5.592,3.459Z" style="fill:rgb(185,44,44);"/>
+                </g>
+                <g transform="matrix(0.58643,-0.157133,0.157133,0.58643,1.21841,3.91084)">
+                    <path d="M5.592,3.459L4.195,3.459L4.195,4.857L4.195,4.857C4.565,4.857 4.921,4.71 5.183,4.448C5.445,4.185 5.592,3.83 5.592,3.459L5.592,3.459Z" style="fill:white;"/>
+                </g>
+                <g transform="matrix(0.866025,0.5,-0.5,0.866025,3.57678,-1.5569)">
+                    <circle cx="5.004" cy="4.399" r="0.178" style="fill:white;"/>
+                </g>
+                <g transform="matrix(0.866025,0.5,-0.5,0.866025,2.23802,-0.944138)">
+                    <circle cx="5.004" cy="4.399" r="0.178" style="fill:rgb(185,44,44);"/>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>

@@ -21,8 +21,8 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    // Browser code shipped to visitors (classic <script defer>, not a module).
-    files: ["src/script.js"],
+    // Browser code (classic scripts, not modules): the site's own and the dashboard's.
+    files: ["src/script.js", "wordpress/beautyofgreyy-cms/assets/*.js"],
     languageOptions: { sourceType: "script", globals: globals.browser },
   },
 ]);

@@ -2,13 +2,18 @@
 // Promises the design makes to visitors (docs/design.md): self-hosted type,
 // one light ground on every page, the portfolio shows each gallery's own
 // frames and size, galleries lead on to the next, and pricing states each fact
-// once.
+// once. The motion promises are in motion.spec.js.
 import { test, expect } from "@playwright/test";
+import { realContent } from "./helpers/artifact.js";
 import { pages } from "./pages.js";
 
 test.skip(({ isMobile }) => isMobile, "rendered once, on desktop");
 
 const galleries = pages.filter((p) => p.path.startsWith("/portfolio-"));
+
+/** What the site writes for a number of photos: "1 photograph", "12 photographs". */
+const sized = (n) =>
+  new RegExp(`(?<!\\d)${n} photograph${n === 1 ? "(?!s)" : "s"}`);
 
 /** Relative luminance (WCAG) of a computed `rgb()` colour. */
 function luminance(rgb) {
@@ -107,9 +112,14 @@ test("the portfolio shows each gallery's own frames and how many it holds", asyn
     const link = page.locator(`main a[href="${href}"]`);
     await expect(link, href).toHaveCount(1);
     await expect(link).toContainText(g.title);
-    await expect(link).toContainText(`${counts.get(href)} photographs`);
+    await expect(link).toContainText(sized(counts.get(href)));
     const frames = await link.locator("img").count();
-    expect(frames, `${href} frames`).toBe(Math.min(4, counts.get(href)));
+    const own = counts.get(href);
+    expect(frames, `${href} frames`).toBeGreaterThanOrEqual(Math.min(4, own));
+    // A cover chosen from outside the gallery leads the strip as an extra frame.
+    expect(frames, `${href} frames`).toBeLessThanOrEqual(
+      Math.min(4, own + (realContent ? 1 : 0)),
+    );
   }
 });
 
@@ -119,8 +129,15 @@ test("each gallery states its size and leads on to the next one", async ({
   for (const [i, g] of galleries.entries()) {
     await page.goto(g.path);
     const n = await page.locator("main figure img").count();
-    await expect(page.locator("header")).toContainText(`${n} photographs`);
+    await expect(page.locator("header")).toContainText(sized(n));
     const next = galleries[(i + 1) % galleries.length];
+    if (next === g) {
+      // The site's only gallery has nowhere to lead on to.
+      await expect(
+        page.getByRole("link", { name: /Next gallery/ }),
+      ).toHaveCount(0);
+      continue;
+    }
     const link = page.getByRole("link", {
       name: `Next gallery: ${next.title}`,
     });
@@ -150,14 +167,4 @@ test("pricing states what both sessions share once, and what differs per session
   ]) {
     expect(count(own), own).toBe(1);
   }
-});
-
-test("nothing animates on load or between pages", async ({ page }) => {
-  await page.goto("/index.html");
-  const name = await page
-    .locator("header.hero img.photo")
-    .evaluate(
-      (el) => el.ownerDocument.defaultView.getComputedStyle(el).animationName,
-    );
-  expect(name).toBe("none");
 });

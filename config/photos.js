@@ -24,6 +24,12 @@ import { GALLERIES, SLOTS } from "./cms.js";
 
 export const CACHE_DIR = process.env.IMAGE_CACHE_DIR || ".cache";
 
+/**
+ * The deploy pipeline keeps the cache on GitHub between runs, so there it holds
+ * only what the current site uses: a photo Miranda removes is removed there too.
+ */
+export const PRUNE_CACHE = process.env.IMAGE_CACHE_PRUNE === "true";
+
 /** Encoding settings; part of every output file's hash. */
 export const IMAGE_OPTIONS = {
   formats: ["avif", "webp", "jpeg"],
@@ -220,6 +226,12 @@ export function publishImages(targetDir) {
     const to = join(targetDir, name);
     if (!existsSync(to) || statSync(to).size !== statSync(from).size) {
       copyFileSync(from, to);
+    }
+  }
+  if (PRUNE_CACHE && wanted.size > 0) {
+    const cache = join(CACHE_DIR, "img");
+    for (const name of readdirSync(cache)) {
+      if (!wanted.has(name)) rmSync(join(cache, name), { force: true });
     }
   }
 }

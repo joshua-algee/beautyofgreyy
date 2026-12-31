@@ -100,7 +100,20 @@ The **Alt text** column shows any photo still missing a description.
 
 ## When do changes appear on the website?
 
-Your changes are saved in WordPress straight away. They appear on beautyofgreyy.com the next time the website is updated. For now, let your web developer know when you've finished a batch of changes. Automatic updates are planned.
+Your changes are saved in WordPress straight away. The website then updates by itself, usually within about 10 minutes. You can make several changes in a row: they go out together, about a minute after your last one.
+
+The **Website update** box, on your dashboard and beside each gallery and page photo, tells you how it's going:
+
+| Message                      | What it means                                                                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Website update scheduled     | Your changes are saved and will go out shortly.                                                                                         |
+| Website update requested     | The website is being updated now. You can keep working or close the page.                                                               |
+| Website successfully updated | Your changes are live. If you still see the old photos, reload the page.                                                                |
+| Taking longer than usual     | Nothing to do. It tries again by itself.                                                                                                |
+| Website updates are paused   | Nothing to do. Your changes are saved and go out later.                                                                                 |
+| Website update failed        | Your changes are safe and the website still shows the earlier version. Click **Try again**. If it fails again, tell your web developer. |
+
+If the box says that changes appear after the next update, automatic updates are not switched on yet: let your web developer know when you've finished.
 
 ## Need help?
 

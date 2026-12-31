@@ -52,6 +52,9 @@ async function build(env, out = mkdtempSync(join(tmpdir(), "cms-site-"))) {
 }
 
 const read = (out, file) => readFileSync(join(out, file), "utf8");
+/** The page's <main>: the footer's logo mark is not one of its photos. */
+const inMain = (html) =>
+  html.slice(html.indexOf("<main"), html.indexOf("</main>") + "</main>".length);
 /** <img> tags in document order with their attributes. */
 const imgs = (html) =>
   [...html.matchAll(/<img\b(?:[^>"]|"[^"]*")*>/g)].map((m) =>
@@ -90,6 +93,46 @@ async function setup() {
   const env = { WORDPRESS_URL: mock.url, IMAGE_CACHE_DIR: cache };
   return { state, mock, photo, env, cache };
 }
+
+test("photos may take longer to download than the API may take to answer", async () => {
+  const { state, mock, photo, env } = await setup();
+  state.galleries[0] = gallery("portraits", [await photo(120, 80)]);
+  const slow = new URL(state.galleries[0].bog_photos[0].src).pathname;
+  state.handler = (req, res) => {
+    if (req.url !== slow) return false;
+    // A home connection sending a large original.
+    const file = state.files.get(slow);
+    setTimeout(() => {
+      res.writeHead(200, { "Content-Type": file.mime });
+      res.end(file.buf);
+    }, 2500);
+    return true;
+  };
+  const out = await build({ ...env, WORDPRESS_TIMEOUT_MS: "2000" });
+  expect(existsSync(join(out, "portfolio-portraits.html"))).toBe(true);
+  await mock.close();
+});
+
+test("the pipeline's image cache forgets photos that left the website", async () => {
+  const { state, mock, photo, env, cache } = await setup();
+  const keep = await photo(120, 80);
+  const gone = await photo(80, 120);
+  state.galleries[0] = gallery("portraits", [keep, gone]);
+  await build(env);
+  const originals = () => readdirSync(join(cache, "cms")).join();
+  const processed = () => readdirSync(join(cache, "img")).length;
+  const before = processed();
+  expect(originals()).toContain(gone.sha256);
+
+  state.galleries[0] = gallery("portraits", [keep]);
+  await build(env);
+  expect(originals(), "kept on a developer's machine").toContain(gone.sha256);
+  await build({ ...env, IMAGE_CACHE_PRUNE: "true" });
+  expect(originals()).not.toContain(gone.sha256);
+  expect(originals()).toContain(keep.sha256);
+  expect(processed()).toBeLessThan(before);
+  await mock.close();
+});
 
 test("link previews use the real hero photo as a clean 1200x630 JPEG", async () => {
   const { state, mock, photo, env } = await setup();
@@ -144,7 +187,7 @@ test("gallery pages show WordPress photos in order, with escaped alt text and ca
 
   const html = read(out, "portfolio-couples.html");
   expect(html).toContain("<h1");
-  const tags = imgs(html.slice(html.indexOf("<main")));
+  const tags = imgs(inMain(html));
   // Parse as a browser does: the text a screen reader gets, and no injected markup.
   await page.setContent(html.slice(html.indexOf("<main")));
   expect(
@@ -293,7 +336,7 @@ test("gallery pages pair same-shape photos in the photographer's order, never cr
   );
   const out = await build(env);
   const html = read(out, "portfolio-portraits.html");
-  const main = html.slice(html.indexOf("<main"));
+  const main = inMain(html);
   expect(imgs(main).map((t) => t.alt)).toEqual([
     "one",
     "two",
@@ -385,7 +428,7 @@ test("replace, reorder and remove are reflected after a rebuild into the same fo
   state.galleries[0] = gallery("portraits", [replaced, keep]);
   await build(env, out);
 
-  const tags = imgs(read(out, "portfolio-portraits.html").split("<main")[1]);
+  const tags = imgs(inMain(read(out, "portfolio-portraits.html")));
   expect(tags.map((t) => t.alt)).toEqual(["Swap me", "Keep"]);
   expect(ratio(tags[0])).toBe(2); // the new file, not the cached old one
   expect(tags[0].src).not.toBe(swapFilesBefore);
@@ -462,7 +505,7 @@ test("large galleries and paginated lists build completely", async () => {
     many.push(await photo(40, 30, { alt: `Photo ${i}` }));
   state.galleries[4] = gallery("creative", many);
   const out = await build(env);
-  const tags = imgs(read(out, "portfolio-creative.html").split("<main")[1]);
+  const tags = imgs(inMain(read(out, "portfolio-creative.html")));
   expect(tags.map((t) => t.alt)).toEqual(many.map((_, i) => `Photo ${i}`));
   await mock.close();
 });

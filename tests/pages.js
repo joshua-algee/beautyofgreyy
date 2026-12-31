@@ -1,7 +1,12 @@
+import { inArtifact } from "./helpers/artifact.js";
+
 // Single source of truth for the site's pages. Add new pages here.
-export const pages = [
-  // Home has no nav link of its own (the wordmark leads home), so none is active.
-  { path: "/index.html", title: "Beautyofgreyy Photography", nav: null },
+export const allPages = [
+  {
+    path: "/index.html",
+    title: "Beautyofgreyy Photography",
+    nav: "index.html",
+  },
   { path: "/about.html", title: "About", nav: "about.html" },
   { path: "/pricing.html", title: "Pricing", nav: "pricing.html" },
   { path: "/portfolio.html", title: "Portfolio", nav: "portfolio.html" },
@@ -45,6 +50,18 @@ export const pages = [
     noindex: true,
   },
 ];
+
+/**
+ * The pages the site under test has. Only gallery pages may be absent, and only
+ * from an artifact built from WordPress, where an empty gallery has no page.
+ */
+export const pages = allPages.filter(
+  (p) => !p.path.startsWith("/portfolio-") || inArtifact(p.path),
+);
+
+/** A gallery page that exists: Portraits, or the first one with photos. */
+export const galleryPath =
+  pages.find((p) => p.path.startsWith("/portfolio-"))?.path ?? "";
 
 // Formspree is an external service; tests must never hit it for real.
 export const FORMSPREE = /https:\/\/formspree\.io\/.*/;

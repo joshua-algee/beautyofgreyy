@@ -43,7 +43,7 @@ Not fixable on GitHub Pages; each needs a host or CDN in front of the site (for 
 
 The `security-reviewer` agent reviewed the policy, the booking form, the plugin, the CMS client and the workflows. Nothing critical or high; the policy is correct, enforced and breaks nothing. Its one tightening (`default-src 'none'`, no `'self'` in `connect-src`) is applied. Not applied: `require-trusted-types-for 'script'` (allowed in a meta tag and `script.js` has no HTML sinks, but it is untested and WebKit support is partial). Not verified: the no-JavaScript form fallback, where Formspree redirects after a native POST (no live submission was made).
 
-Unrelated findings (the six below), tracked as roadmap T37. Items 2 to 6 were fixed on 2026-12-21 (see "T37 remediation"); item 1 waits for D12:
+Unrelated findings (the six below), tracked as roadmap T37. Items 2 to 6 were fixed on 2026-12-21 (see "T37 remediation"), item 1 on 2026-12-31 (see "Automatic publishing"):
 
 1. _Medium, future design:_ the planned rebuild trigger ([cms.md](cms.md), "Next milestone") keeps a token with Contents read/write in `wp-config.php`; a compromised WordPress could push to the repository. Decide with D12 (a `workflow_dispatch` token with only Actions: write, or the off-WordPress timer). Check whether `main` requiring 0 approvals lets such a token merge its own pull request.
 2. `bog_photos`, `bog_cover` and `bog_photo` (`includes/content.php`) ignore `post_password`, so a password-protected gallery is still published by the build. Return nothing when `post_password_required()`, or skip `protected` items in the build.
@@ -68,4 +68,10 @@ Each fix was test-first (red, then green). Finding numbers are from the list abo
 
 The focused `security-reviewer` pass found no bypass. Applied from it: the duplicate-entry error now prints its slug through the same sanitiser, and the uploads `.htaccess` is appended to (not skipped) when one exists and also covers `.phps`. Checked and not reproducible on this WordPress: an anonymous `OPTIONS` request does not reveal other routes (kept as a test). Not tested: the 8 MiB cap's streaming path (gzip or chunked bodies) was only checked by hand by the reviewer.
 
-Limits: the allow-list and the password check are enforced by the plugin, so they only protect a WordPress that runs it. The `.htaccess` rule does nothing on nginx (use the documented server rule). Photo downloads were already capped at 50 MB. Still open: finding 1 (rebuild token scope), decided with D12; and `require actions pinned to a full SHA` in GitHub settings (needs approval).
+Limits: the allow-list and the password check are enforced by the plugin, so they only protect a WordPress that runs it. The `.htaccess` rule does nothing on nginx (use the documented server rule). Photo downloads were already capped at 50 MB. Still open: `require actions pinned to a full SHA` in GitHub settings (needs approval).
+
+## Automatic publishing (2026-12-31)
+
+Closes finding 1. The GitHub token is not in WordPress at all: a separate container holds it, with only Actions read/write on this one repository, so neither it nor a broken-into WordPress can change code. Design and reasons: [publishing.md](publishing.md).
+
+The `security-reviewer` pass found nothing critical or high, and no way for a broken-into WordPress to read the token, change the destination, or inject into the workflow or dashboard. Fixed from it: a deployment limit WordPress cannot influence, validation of the status record, `WP_ENVIRONMENT_TYPE` for local WP-CLI, builds only on `main`, pruning of the image cache, ignore rules for env and token files, and a digest pin for the publisher's image. Accepted: a hijacked Photo Manager account can change the live site within minutes, so two-factor and login protection are required before activation. Not verified: anything on GitHub itself (no run was started) and Cloudflare Access.

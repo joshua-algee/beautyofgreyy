@@ -54,7 +54,8 @@ async function buildAndReadGallery(key) {
   } catch {
     return null; // page not built (empty gallery)
   }
-  const main = html.slice(html.indexOf("<main"));
+  // Only <main>: the footer's logo mark is not one of the gallery's photos.
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
   return [...main.matchAll(/<img\b[^>]*?alt="([^"]*)"/g)].map((m) => m[1]);
 }
 

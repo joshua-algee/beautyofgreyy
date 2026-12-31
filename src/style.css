@@ -63,7 +63,32 @@
   --gap: clamp(16px, 2vw, 32px);
   --section: clamp(64px, 8vw, 128px);
   --measure: 34em;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Motion (docs/design.md, "Motion"). One curve and three tempos: micro
+     for what answers the pointer, content for words, photo for pictures.
+     script.js reads these, so a change here retimes every reveal. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-fade: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-mask: cubic-bezier(0.5, 0, 0.2, 1);
+  --ease-hover: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-dim: ease;
+  --dur-micro: 300ms;
+  --dur-micro-out: 220ms;
+  --dur-menu: 950ms;
+  --dur-content: 1150ms;
+  --dur-word: 1100ms;
+  --dur-photo-fade: 1250ms;
+  --dur-photo: 1450ms;
+  --dur-settle: 1800ms;
+  --dur-hover: 1200ms;
+  --dur-dim: 700ms;
+  --stagger-word: 90ms;
+  --stagger-item: 130ms;
+  --stagger-group: 90ms;
+  --stagger-cap: 400ms;
+  --scale-photo: 1.035;
+  --scale-settle: 1.03;
+  --scale-hover: 1.035;
 }
 
 /* =========================================
@@ -213,21 +238,63 @@ strong {
    negative) and one link (sans, underlined).
 ========================================= */
 
-.text-link,
+/* A standalone link rests on a muted hairline; pointing at it draws an
+   ink line over it from the left, which leaves to the right. Links inside
+   running text keep a real underline, because they may wrap. */
+.text-link {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.25em;
+  font-family: var(--sans);
+  font-size: var(--text-ui);
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.text-link::before,
+.text-link::after,
+.nav-links a:not(.nav-book)::after,
+.footer-links a::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background-color: currentcolor;
+  content: "";
+}
+
+.text-link::before {
+  background-color: var(--muted);
+}
+
+.text-link::after,
+.nav-links a:not(.nav-book)::after,
+.footer-links a::after {
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform var(--dur-micro-out) var(--ease);
+}
+
+.text-link:hover::after,
+.text-link:focus-visible::after,
+.nav-links a:not(.nav-book):hover::after,
+.nav-links a:not(.nav-book):focus-visible::after,
+.nav-links a.active::after,
+.footer-links a:hover::after,
+.footer-links a:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+  transition-duration: var(--dur-micro);
+}
+
 .inline-link {
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
-  transition: text-decoration-color 0.2s ease;
+  transition: text-decoration-color var(--dur-micro) var(--ease);
 }
 
-.text-link {
-  font-family: var(--sans);
-  font-size: var(--text-ui);
-  text-decoration-color: var(--muted);
-}
-
-.text-link:hover,
 .inline-link:hover {
   text-decoration-color: currentcolor;
   text-decoration-thickness: 2px;
@@ -250,8 +317,9 @@ strong {
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color var(--dur-micro) var(--ease),
+    color var(--dur-micro) var(--ease),
+    transform var(--dur-micro-out) var(--ease);
 }
 
 .button:hover {
@@ -259,8 +327,10 @@ strong {
   color: var(--fg);
 }
 
+/* The press answers at once, and lets go on the micro tempo. */
 .button:active {
   transform: translateY(1px);
+  transition-duration: 0s;
 }
 
 .button-row {
@@ -288,10 +358,32 @@ strong {
   position: relative;
   z-index: 2;
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.55em;
+  align-items: center;
+  gap: 14px;
   text-decoration: none;
   white-space: nowrap;
+}
+
+/* The client's mark, left of the wordmark. Its own colours, never
+   recoloured, and nothing but a slow dim on hover: no motion. */
+.logo-mark {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 40px;
+  transition: opacity var(--dur-micro-out) var(--ease);
+}
+
+.logo:hover .logo-mark,
+.logo:focus-visible .logo-mark {
+  opacity: 0.78;
+  transition-duration: var(--dur-micro);
+}
+
+.logo-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55em;
 }
 
 .logo-name {
@@ -316,30 +408,23 @@ strong {
 }
 
 .nav-links a {
+  position: relative;
   padding-block: 6px;
   text-decoration: none;
-  text-underline-offset: 0.4em;
-}
-
-.nav-links a:hover,
-.nav-links a.active {
-  text-decoration-line: underline;
-  text-decoration-thickness: 1px;
 }
 
 .nav-links .nav-book {
   padding: 10px 18px;
   border: 1px solid var(--fg);
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color var(--dur-micro) var(--ease),
+    color var(--dur-micro) var(--ease);
 }
 
 .nav-links .nav-book:hover,
 .nav-links .nav-book.active {
   background-color: var(--fg);
   color: var(--ground);
-  text-decoration-line: none;
 }
 
 .nav-toggle {
@@ -527,14 +612,17 @@ strong {
 
 .print-photo .photo,
 .index-strip img {
-  transition:
-    opacity 0.35s ease,
-    filter 0.35s ease;
+  transition: opacity var(--dur-dim) var(--ease-dim);
 }
 
 .print-name {
   font-size: var(--h3);
   line-height: 1.2;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color var(--dur-dim) var(--ease-hover);
 }
 
 .print-count,
@@ -551,13 +639,12 @@ strong {
   .print
   a:not(:hover, :focus-visible)
   .photo {
-  opacity: 0.45;
+  opacity: 0.6;
 }
 
-.print a:hover .print-name {
-  text-decoration-line: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
+.print a:hover .print-name,
+.print a:focus-visible .print-name {
+  text-decoration-color: currentcolor;
 }
 
 /* =========================================
@@ -674,6 +761,11 @@ strong {
   grid-column: 1;
   font-size: var(--h3);
   line-height: 1.2;
+  text-decoration-line: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+  transition: text-decoration-color var(--dur-dim) var(--ease-hover);
 }
 
 .index-count {
@@ -693,19 +785,21 @@ strong {
 .index-strip img {
   flex: none;
   width: auto;
+
+  /* A panorama runs off the edge like the rest of the strip, never squashed. */
+  max-width: none;
   height: 100%;
 }
 
 .index:has(.index-row:hover, .index-row:focus-visible)
   .index-row:not(:hover, :focus-visible)
   img {
-  opacity: 0.4;
+  opacity: 0.55;
 }
 
-.index-row:hover .index-name {
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.12em;
+.index-row:hover .index-name,
+.index-row:focus-visible .index-name {
+  text-decoration-color: currentcolor;
 }
 
 /* =========================================
@@ -808,6 +902,7 @@ strong {
   color: var(--muted);
   font-family: var(--sans);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .place-end figcaption,
@@ -839,7 +934,7 @@ strong {
   text-decoration-color: var(--rule);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.12em;
-  transition: text-decoration-color 0.2s ease;
+  transition: text-decoration-color var(--dur-micro) var(--ease);
 }
 
 .gallery-next a:hover .gallery-next-name {
@@ -1157,11 +1252,18 @@ strong {
   font-family: var(--serif);
   font-size: var(--text-base);
   line-height: 1.5;
+  transition: border-bottom-color var(--dur-micro) var(--ease);
 }
 
 .booking-form ::placeholder {
   color: var(--muted);
   opacity: 0.85;
+}
+
+.booking-form input:hover,
+.booking-form select:hover,
+.booking-form textarea:hover {
+  border-bottom-color: var(--muted);
 }
 
 .booking-form input:focus,
@@ -1309,14 +1411,28 @@ strong {
 .footer-base {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: baseline;
+  align-items: center;
   gap: 16px 48px;
   padding-top: 24px;
   border-top: 1px solid var(--rule);
 }
 
 .footer-name {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   margin: 0;
+}
+
+.footer-name-text {
+  white-space: nowrap;
+}
+
+.footer-mark {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 30px;
 }
 
 .footer-tagline {
@@ -1334,12 +1450,9 @@ strong {
 }
 
 .footer-links a {
+  position: relative;
+  padding-bottom: 2px;
   text-decoration: none;
-  text-underline-offset: 0.35em;
-}
-
-.footer-links a:hover {
-  text-decoration-line: underline;
 }
 
 .footer-legal {
@@ -1349,25 +1462,123 @@ strong {
 
 /* =========================================
    MOTION
-   None beyond hover states: nothing animates on load or between pages.
+   docs/design.md, "Motion". script.js plays the reveals: the first
+   screen's [data-enter] on load, and each [data-reveal] once, as it first
+   comes into view. These rules are the states around them. A page is whole
+   without them: anything held back is held only while motion is wanted,
+   and only by script, except the first screen, which style.css holds for
+   the script and lets go of by itself if the script never comes.
 ========================================= */
+
+/* A heading while it plays: script.js wraps each word in a span, so the
+   words can fade in one after another. The spans are plain inline text
+   (wrapping and kerning are the heading's own) and stay once the words
+   have faded in. Nothing is masked or moved. */
+.rv-word {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rv-wait {
+    opacity: 0;
+  }
+
+  /* The photographs that open a page are never held back: they settle. */
+  [data-settle] img {
+    animation: rv-settle var(--dur-settle) var(--ease) both;
+  }
+}
+
+/* The first screen waits for the script, which plays it in; should the
+   script never arrive, it appears by itself. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  html:not(.motion-ready) [data-enter] > * {
+    opacity: 0;
+    animation: rv-failsafe var(--dur-content) var(--ease-fade) 1s forwards;
+  }
+
+  /* Text further down is held the same way until the script has seen whether
+     it is already on screen (it then arrives like the first screen) or
+     parks it for its scroll. */
+  html:not(.motion-ready) [data-reveal="text"]:not([data-enter]) {
+    opacity: 0;
+    animation: rv-failsafe var(--dur-content) var(--ease-fade) 1s forwards;
+  }
+}
+
+@keyframes rv-settle {
+  from {
+    transform: scale(var(--scale-settle));
+  }
+}
+
+@keyframes rv-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* A camera drifting closer: a print zooms slowly under the pointer, inside
+   its own frame, and drifts back as slowly. One transition (never a keyframe
+   animation) serves both directions, so moving between prints retargets from
+   wherever each has got to and nothing snaps. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .print-photo .photo {
+    transition:
+      opacity var(--dur-dim) var(--ease-dim),
+      transform var(--dur-hover) var(--ease-hover);
+  }
+
+  .print a:hover .photo,
+  .print a:focus-visible .photo {
+    transform: scale(var(--scale-hover));
+  }
+}
+
+@media print {
+  .rv-wait,
+  html:not(.motion-ready) [data-reveal="text"]:not([data-enter]),
+  html:not(.motion-ready) [data-enter] > * {
+    opacity: 1;
+    animation: none;
+  }
+}
 
 /* =========================================
    RESPONSIVE
 ========================================= */
 
+/* The footer's three columns need about 1300px once the mark joins the name:
+   below that, the legal line takes a row of its own. */
+@media (width <= 1280px) {
+  .footer-base {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .footer-legal {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (width <= 950px) {
+  .footer-tagline {
+    display: block;
+    margin: 4px 0 0;
+  }
+
   .nav-toggle {
     display: block;
   }
 
   /* The open menu covers the screen in the page's ground, links set
-     large; the logo and toggle stay above it. */
+     large; the logo and toggle stay above it. It fades in (from
+     @starting-style) and, while script.js marks it .closing, out. */
   .nav-links {
     position: fixed;
     inset: 0;
     z-index: 1;
     display: none;
+    opacity: 0;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
@@ -1381,6 +1592,62 @@ strong {
 
   .nav-links.open {
     display: flex;
+    opacity: 1;
+    transition: opacity var(--dur-micro) var(--ease);
+  }
+
+  .nav-links.closing {
+    display: flex;
+    pointer-events: none;
+    transition: opacity var(--dur-micro-out) var(--ease);
+  }
+
+  @starting-style {
+    .nav-links.open {
+      opacity: 0;
+    }
+  }
+
+  /* Its links follow the ground in, one after another, once the ground
+     has mostly covered the page (so the two never read through each
+     other). */
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-links.open a {
+      transition:
+        opacity var(--dur-menu) var(--ease) 170ms,
+        background-color var(--dur-micro) var(--ease),
+        color var(--dur-micro) var(--ease);
+    }
+
+    @starting-style {
+      .nav-links.open a {
+        opacity: 0;
+      }
+    }
+
+    .nav-links.open a:nth-child(2) {
+      transition-delay: 220ms, 0s, 0s;
+    }
+
+    .nav-links.open a:nth-child(3) {
+      transition-delay: 270ms, 0s, 0s;
+    }
+
+    .nav-links.open a:nth-child(4) {
+      transition-delay: 320ms, 0s, 0s;
+    }
+
+    .nav-links.open a:nth-child(5) {
+      transition-delay: 370ms, 0s, 0s;
+    }
+
+    .nav-links.open a:nth-child(6) {
+      transition-delay: 420ms, 0s, 0s;
+    }
+
+    .nav-links.open a:nth-child(7) {
+      transition-delay: 470ms, 0s, 0s;
+    }
   }
 
   .nav-links .nav-book {
@@ -1418,6 +1685,10 @@ strong {
 }
 
 @media (width <= 800px) {
+  .logo-mark {
+    height: 36px;
+  }
+
   .page-intro h1,
   .page-lede {
     grid-column: 1 / -1;
@@ -1527,6 +1798,31 @@ strong {
 }
 
 @media (width <= 600px) {
+  .logo {
+    gap: 12px;
+  }
+
+  .logo-mark {
+    height: 32px;
+  }
+
+  .footer-mark {
+    height: 28px;
+  }
+
+  /* Quieter on a phone: shorter travel, a tighter stagger, smaller
+     settles. */
+  :root {
+    --dur-word: 1000ms;
+    --dur-content: 1050ms;
+    --dur-photo-fade: 1100ms;
+    --dur-photo: 1250ms;
+    --dur-settle: 1500ms;
+    --stagger-item: 100ms;
+    --scale-photo: 1.025;
+    --scale-settle: 1.025;
+  }
+
   .print-row {
     flex-direction: column;
     gap: 40px;
@@ -1566,9 +1862,18 @@ strong {
   .hero-actions .button {
     width: 100%;
   }
+}
 
-  .footer-tagline {
-    display: block;
-    margin: 4px 0 0;
+/* Very narrow phones (320 to 380px): the trade line sits under the name so
+   the mark, wordmark and Menu all fit. */
+@media (width <= 380px) {
+  .logo-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .logo-name {
+    line-height: 1;
   }
 }

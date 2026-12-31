@@ -4,7 +4,8 @@
 // pairs, the hero kept inside the margins, and `sizes` attributes that match what is
 // actually rendered (so browsers download the right file, not a guess).
 import { test, expect } from "@playwright/test";
-import { pages } from "./pages.js";
+import { realContent } from "./helpers/artifact.js";
+import { galleryPath, pages } from "./pages.js";
 
 test.skip(({ isMobile }) => isMobile, "widths are set explicitly here");
 
@@ -50,7 +51,8 @@ for (const { path } of pages) {
 test("gallery pairs sit side by side on wide screens and stack on phones", async ({
   page,
 }) => {
-  await page.goto("/portfolio-portraits.html");
+  test.skip(realContent, "needs a gallery known to hold a pair");
+  await page.goto(galleryPath);
   const pairs = page.locator(".gallery-row.is-pair");
   expect(await pairs.count()).toBeGreaterThan(0);
   for (const [width, sideBySide] of [
@@ -77,6 +79,41 @@ test("gallery pairs sit side by side on wide screens and stack on phones", async
   }
 });
 
+test("a panorama and a long caption never distort or widen a phone page", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/img/**", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="4000" height="800"/>',
+    }),
+  );
+  await page.goto("/portfolio.html");
+  const frame = page.locator(".index-strip img").first();
+  await frame.scrollIntoViewIfNeeded();
+  await expect
+    .poll(async () => {
+      const box = await frame.boundingBox();
+      return box ? Math.round((box.width / box.height) * 10) / 10 : 0;
+    })
+    .toBe(5);
+
+  await page.goto(galleryPath);
+  const overflow = await page
+    .locator(".gallery-photo")
+    .first()
+    .evaluate((el) => {
+      const doc = el.ownerDocument;
+      const caption = doc.createElement("figcaption");
+      caption.textContent = "sunrise".repeat(20);
+      el.append(caption);
+      const root = doc.documentElement;
+      return root.scrollWidth - root.clientWidth;
+    });
+  expect(overflow).toBe(0);
+});
+
 test("gallery photos fit within one screen's height on desktop", async ({
   page,
 }) => {
@@ -85,7 +122,7 @@ test("gallery photos fit within one screen's height on desktop", async ({
     [2560, 1440],
   ]) {
     await page.setViewportSize({ width, height: h });
-    await page.goto("/portfolio-portraits.html");
+    await page.goto(galleryPath);
     const heights = await page
       .locator(".gallery-row img")
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));

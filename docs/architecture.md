@@ -76,7 +76,7 @@ The photographer manages all photography in WordPress; Eleventy, the image pipel
 - **Strict builds:** with `WORDPRESS_URL` set, any invalid or missing content fails the build; `SITE_ENV=production` requires it. Placeholders exist only for local work.
 - **Content-addressed caching:** originals keyed by sha256, outputs by eleventy-img's content+settings hash in `.cache/`, and only used files copied to `_site/img`.
 - **Local stack:** Docker Compose with pinned official images (WordPress 7.2 / PHP 8.4, MySQL 8.4 LTS, WP-CLI), chosen by the user over WordPress Playground for a production-like setup.
-- Not done yet: production WordPress (self-hosted on the user's Dell OptiPlex, chosen 2026-12-17) and automatic rebuild on publish (roadmap Phases 1-2).
+- Not done yet: production WordPress (self-hosted on the user's Dell OptiPlex, chosen 2026-12-17) (roadmap Phases 1-2). Automatic rebuild on publish is built and waits for it ([publishing.md](publishing.md)).
 
 ## Services switch: commercial photography off (2026-12-17, approved)
 

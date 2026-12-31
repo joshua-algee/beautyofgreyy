@@ -48,6 +48,7 @@ for (const p of pages) {
       if (p.nav) {
         await expect(active).toHaveCount(1);
         await expect(active).toHaveAttribute("href", p.nav);
+        await expect(active).toHaveAttribute("aria-current", "page");
       } else {
         await expect(active).toHaveCount(0);
       }
@@ -152,10 +153,14 @@ test("processed images carry no EXIF/XMP/IPTC metadata", () => {
   }
 });
 
-// KNOWN ISSUE: photos come from WordPress (docs/cms.md), but no production
-// WordPress exists yet, so builds without WORDPRESS_URL render labelled
-// placeholders. Flip to test() once CI builds from the real WordPress.
-test.fixme("the built site shows real photos, not placeholders", () => {
+// The deploy pipeline sets SITE_ENV=production once the site is built from
+// WordPress (docs/publishing.md). Until then, and locally, builds show labelled
+// placeholders on purpose.
+test("a production site shows real photos, not placeholders", () => {
+  test.skip(
+    process.env.SITE_ENV !== "production",
+    "placeholders are expected without a production WordPress",
+  );
   for (const f of fs.readdirSync(SITE).filter((n) => n.endsWith(".html"))) {
     const html = fs.readFileSync(path.join(SITE, f), "utf8");
     expect(html, f).not.toContain('alt="Placeholder');

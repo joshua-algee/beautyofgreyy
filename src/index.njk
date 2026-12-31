@@ -11,7 +11,7 @@ eleventyComputed:
   {% include "partials/nav.njk" %}
 
   <div class="hero-grid">
-    <div class="hero-copy">
+    <div class="hero-copy" data-reveal="text" data-enter>
       <p class="hero-fact">
         Portrait, couples, graduation, lifestyle{{ ", event and commercial" if services.commercial else " and event" }}
         photography by Miranda Grey Yax.
@@ -31,7 +31,7 @@ eleventyComputed:
       </div>
     </div>
 
-    <div class="hero-photo">
+    <div class="hero-photo" data-settle>
       {% photo photos.slots.hero, "hero", "" %}
     </div>
   </div>
@@ -42,13 +42,13 @@ eleventyComputed:
 {%- if recent.length %}
 
   <section class="recent" aria-labelledby="recent-title">
-    <div class="section-head">
+    <div class="section-head" data-reveal="text">
       <h2 id="recent-title">Recent work</h2>
 
       <a href="portfolio.html" class="text-link"> All galleries </a>
     </div>
 
-    <ul class="print-row" data-count="{{ recent.length }}">
+    <ul class="print-row" data-reveal="list" data-count="{{ recent.length }}">
 {%- for item in recent | printRow %}
       <li class="print is-{{ item.shape }}">
         <a href="{{ item.gallery.url }}">
@@ -65,11 +65,11 @@ eleventyComputed:
 {%- endif %}
 
   <section class="sessions" aria-labelledby="sessions-title">
-    <div class="sessions-photo">
+    <div class="sessions-photo" data-reveal="clip">
       {% photo photos.slots["portrait-service"], "card", "" %}
     </div>
 
-    <div class="sessions-text">
+    <div class="sessions-text" data-reveal="text">
       <h2 id="sessions-title">Portrait sessions</h2>
 
       <p class="sessions-price">From $125</p>
@@ -99,11 +99,11 @@ eleventyComputed:
   </section>
 
   <section class="hello" aria-labelledby="hello-title">
-    <div class="hello-photo">
+    <div class="hello-photo" data-reveal="soft" data-reveal-delay="150">
       {% photo photos.slots.about, "aboutSmall" %}
     </div>
 
-    <div class="hello-text">
+    <div class="hello-text" data-reveal="text">
       <h2 id="hello-title">Hi, I'm Miranda Grey Yax.</h2>
 
       <p>
